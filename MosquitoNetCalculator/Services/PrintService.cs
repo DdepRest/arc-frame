@@ -57,6 +57,10 @@ namespace MosquitoNetCalculator.Services
         public static List<string> GetInstalledPrinterNames()
             => PrintQueueManager.GetInstalledPrinterNames();
 
+        /// <summary>Returns cached installed printer names (TTL 30s) without blocking UI on repeated opens.</summary>
+        public static List<string> GetInstalledPrinterNamesCached(bool forceRefresh = false)
+            => PrintQueueManager.GetInstalledPrinterNamesCached(forceRefresh);
+
         /// <summary>Returns the actual installed Windows queues for direct selection.</summary>
         public static List<PrintQueue> GetInstalledPrintQueues()
             => PrintQueueManager.GetInstalledPrintQueues();

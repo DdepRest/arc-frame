@@ -409,6 +409,10 @@ REFACTORING_PLAN.md
 - `validate-docs.ps1` — валидация документации
 
 ## Last verified
+2026-12-01 (v3.59.0) — обновлено содержимое (sync-last-verified.ps1, CONTROL#13).
+
+2026-11-27 (v3.59.0) — auto-synced from csproj (sync-version.ps1, CONTROL#13).
+
 2026-11-05 (v3.58.0) — обновлено содержимое (sync-last-verified.ps1, CONTROL#13).
 
 2026-11-04 (v3.57.0) — обновлено содержимое (sync-last-verified.ps1, CONTROL#13).

@@ -105,10 +105,15 @@ namespace MosquitoNetCalculator.Services
             {
                 entry.Backdrop.Opacity = 0;
                 entry.SlideTransform.X = panelWidth;
+                entry.Panel.CacheMode = new BitmapCache();
 
                 var slideAnim = new DoubleAnimation(0, Motion.Slow)
                 {
                     EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
+                };
+                slideAnim.Completed += (_, _) =>
+                {
+                    entry.Panel.CacheMode = null;
                 };
                 entry.SlideTransform.BeginAnimation(TranslateTransform.XProperty, slideAnim);
 

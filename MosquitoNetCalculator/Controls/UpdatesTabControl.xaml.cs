@@ -207,15 +207,21 @@ namespace MosquitoNetCalculator.Controls
             }
         }
 
+        private ScrollViewer? GetUpdatesScrollViewer()
+        {
+            return UpdatesList?.Template?.FindName("UpdatesScroll", UpdatesList) as ScrollViewer;
+        }
+
         private void BtnScrollTop_Click(object sender, RoutedEventArgs e)
         {
-            UpdatesScroll?.ScrollToHome();
+            GetUpdatesScrollViewer()?.ScrollToHome();
         }
 
         private void UpdatesScroll_ScrollChanged(object sender, ScrollChangedEventArgs e)
         {
             if (BtnScrollTop == null) return;
-            BtnScrollTop.Visibility = e.VerticalOffset > UpdatesScroll.ViewportHeight
+            var sv = sender as ScrollViewer ?? GetUpdatesScrollViewer();
+            BtnScrollTop.Visibility = sv != null && e.VerticalOffset > sv.ViewportHeight
                 ? Visibility.Visible : Visibility.Collapsed;
         }
 

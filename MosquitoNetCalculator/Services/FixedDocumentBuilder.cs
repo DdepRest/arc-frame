@@ -82,7 +82,6 @@ namespace MosquitoNetCalculator.Services
                 rtb.Render(page.Visual);
                 rtb.Freeze();
                 sourceBitmaps[srcPageIdx] = rtb;
-                Dispatcher.CurrentDispatcher.Invoke(() => { }, DispatcherPriority.Background);
             }
 
             int copies = Math.Max(0, settings.Copies);

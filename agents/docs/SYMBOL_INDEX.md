@@ -24,7 +24,7 @@
 | ChangelogViewBuilder | static class | Controls/ChangelogViewBuilder.cs | | Methods: Build | Static: M:Build |
 | ChangeOrderStatusWindow | class | Controls/ChangeOrderStatusWindow.xaml.cs | Props: Saved, SelectedStatus |
 | DraftItemsPickerDialog | class | Controls/DraftItemsPickerDialog.xaml.cs | Props: Items, SelectedItems |
-| DraftRecoveryBanner | class | Controls/DraftRecoveryBanner.xaml.cs | | Methods: DisplayDraft, HideBanner |
+| DraftRecoveryDialog | class | Controls/DraftRecoveryDialog.xaml.cs | Props: Action, Draft, IsMandatory |
 | InstallationChoiceDialog | class | Controls/InstallationChoiceDialog.xaml.cs | Props: CustomAmount, DefaultAcceptedOnEscape, SelectedMode |
 | LocationCheckBanner | class | Controls/LocationCheckBanner.xaml.cs | | Methods: Hide, Show |
 | MarkdownRenderer | static class | Controls/MarkdownRenderer.cs | | Methods: GetText, ParseToInlines, SetText | Static: M:GetText, M:ParseToInlines, M:SetText |
@@ -148,7 +148,7 @@
 
 ### MosquitoNetCalculator/MainWindow.Recovery.cs
 
-| MainWindow | class | MainWindow.Recovery.cs | | Methods: BuildCurrentOrderDraft, CheckAndShowDraftRecovery, InitializeRecoveryAndBackup, NotifyDraftChanged |
+| MainWindow | class | MainWindow.Recovery.cs | Props: HasUnresolvedPendingDraft | Methods: BuildCurrentOrderDraft, CheckAndShowDraftRecovery, EnsurePendingDraftResolved, InitializeRecoveryAndBackup, NotifyDraftChanged |
 
 ### MosquitoNetCalculator/MainWindow.TitleDirty.cs
 
@@ -210,6 +210,7 @@
 | FlowDocumentBuilder | class | Services/FlowDocumentBuilder.cs | | Methods: Build |
 | FontSelfInstallService | static class | Services/FontSelfInstallService.cs | Props: FontsKeyOpener, InstallDir, LastInstallWasFake | Methods: AddFontResource, EnsureInstalled, InstallBundle, IsFamilyInstalled, RegistryValueName, ResetFakeFlag, SendMessageTimeout | Static: M:AddFontResource, M:EnsureInstalled, M:InstallBundle, M:IsFamilyInstalled, M:RegistryValueName, M:ResetFakeFlag, M:SendMessageTimeout, P:FontsKeyOpener, P:InstallDir, P:LastInstallWasFake |
 | IdleDetector | static class | Services/IdleDetector.cs | | Methods: GetIdleTime | Static: M:GetIdleTime |
+| KpTableLayout | static class | Services/KpTableLayout.cs | | Methods: ComputeColumnWidths | Static: M:ComputeColumnWidths |
 | LocationCheckService | static class | Services/LocationCheckService.cs | | Methods: BuildAdminHint, BuildSummary, ShouldPrompt | Static: M:BuildAdminHint, M:BuildSummary, M:ShouldPrompt |
 | MissingField | enum | Services/AiPlanSafetyPolicy.cs | | Methods: Classify, IsMissingAnwisMode, IsMissingDimensions, IsMissingInstallation, IsUntargetedUpdate, MissingReasonText, NeedsClarification | Static: M:Classify, M:IsMissingAnwisMode, M:IsMissingDimensions, M:IsMissingInstallation, M:IsUntargetedUpdate, M:MissingReasonText, M:NeedsClarification |
 | MoneyFormatService | static class | Services/MoneyFormatService.cs | | Methods: Format, FormatWhole, TryParse, TryParseInt | Static: M:Format, M:FormatWhole, M:TryParse, M:TryParseInt |
@@ -231,8 +232,8 @@
 | PdfExportService | class | Services/PdfExportService.cs | | Methods: Compose, Export |
 | PriceService | class | Services/PriceService.cs | Props: PricesPath | Methods: DefaultPricesSnapshot, GetColorsForProduct, GetPrice, GetProductNames, LoadPrices, SavePrices | Static: M:DefaultPricesSnapshot, P:PricesPath |
 | PrintPageRangeCalculator | static class | Services/PrintPageRangeCalculator.cs | | Methods: Contains, Count | Static: M:Contains, M:Count |
-| PrintQueueManager | static class | Services/PrintQueueManager.cs | | Methods: GetDefaultPrinterName, GetInstalledPrinterNames, GetInstalledPrintQueues, ResolvePrintQueue, SendToQueue | Static: M:GetDefaultPrinterName, M:GetInstalledPrinterNames, M:GetInstalledPrintQueues, M:ResolvePrintQueue, M:SendToQueue |
-| PrintService | class | Services/PrintService.cs | | Methods: BuildFixedDocument, BuildFlowDocument, CreateDrawingImageElement, ExportPdf, GetDefaultPrinterName, GetInstalledPrinterNames, GetInstalledPrintQueues, PrintDirect, ResolvePrintQueue, SendToQueue, WrapForCentering | Static: M:BuildFixedDocument, M:CreateDrawingImageElement, M:GetDefaultPrinterName, M:GetInstalledPrinterNames, M:GetInstalledPrintQueues, M:PrintDirect, M:ResolvePrintQueue, M:SendToQueue, M:WrapForCentering |
+| PrintQueueManager | static class | Services/PrintQueueManager.cs | | Methods: GetDefaultPrinterName, GetInstalledPrinterNames, GetInstalledPrinterNamesCached, GetInstalledPrintQueues, ResolvePrintQueue, SendToQueue | Static: M:GetDefaultPrinterName, M:GetInstalledPrinterNames, M:GetInstalledPrinterNamesCached, M:GetInstalledPrintQueues, M:ResolvePrintQueue, M:SendToQueue |
+| PrintService | class | Services/PrintService.cs | | Methods: BuildFixedDocument, BuildFlowDocument, CreateDrawingImageElement, ExportPdf, GetDefaultPrinterName, GetInstalledPrinterNames, GetInstalledPrinterNamesCached, GetInstalledPrintQueues, PrintDirect, ResolvePrintQueue, SendToQueue, WrapForCentering | Static: M:BuildFixedDocument, M:CreateDrawingImageElement, M:GetDefaultPrinterName, M:GetInstalledPrinterNames, M:GetInstalledPrinterNamesCached, M:GetInstalledPrintQueues, M:PrintDirect, M:ResolvePrintQueue, M:SendToQueue, M:WrapForCentering |
 | ProductionStampImage | static class | Services/ProductionStampImage.cs | | Methods: TryGetPath, TryLoadBytes | Static: M:TryGetPath, M:TryLoadBytes |
 | PvcAutoCalcService | static class | Services/PvcAutoCalcService.cs | | Methods: ApplyToOrder, BuildPlanFromPvcResult, LoadOrdersFromCcalcRegistry, ProcessSketchAsync | Static: M:ApplyToOrder, M:BuildPlanFromPvcResult, M:LoadOrdersFromCcalcRegistry, M:ProcessSketchAsync |
 | SlopeCalculatorService | static class | Services/SlopeCalculatorService.cs | | Methods: Calculate, GetPenoplexSheets, OptimizeStrips, OptimizeStripsForMultipleWindows, OptimizeStripsForMultipleWindows3Sides, OptimizeStripsForPerimeter, RecalculateSealantAndTape, UpdateInPlace | Static: M:Calculate, M:GetPenoplexSheets, M:OptimizeStrips, M:OptimizeStripsForMultipleWindows, M:OptimizeStripsForMultipleWindows3Sides, M:OptimizeStripsForPerimeter, M:RecalculateSealantAndTape, M:UpdateInPlace |
@@ -312,4 +313,4 @@ Context phase: grep SYMBOL_INDEX.md for the class/method you need
 
 ## Last generated
 
-2026-11-23 (gensymbols.ps1)
+2026-12-01 (gensymbols.ps1)

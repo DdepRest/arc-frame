@@ -611,8 +611,9 @@ namespace MosquitoNetCalculator.Tests.Design
         /// Семья шрифта в C# задаётся только через <c>AppFontService</c>
         /// (Inter/иконки/моно) или разрешена в ПЕЧАТНОМ слое: бумаги
         /// (<c>FlowDocumentBuilder</c>, <c>FixedDocumentBuilder</c>, <c>DrawingService</c>,
-        /// QuestPDF-<c>PdfExportService</c>) Inter не касается — лист всегда белый,
-        /// и шрифт печати не переключается темой. До этого прохода в UI-коде жили
+        /// QuestPDF-<c>PdfExportService</c> и измеритель таблицы КП <c>KpTableLayout</c>)
+        /// Inter не касается — лист всегда белый, и шрифт печати не переключается
+        /// темой. До этого прохода в UI-коде жили
         /// три места мимо токенов, одно из них (<c>DialogService</c>, глиф без
         /// MDL2-фолбэка) рисовало tofu на Windows 10. Комментарии не код.
         /// </summary>
@@ -621,7 +622,9 @@ namespace MosquitoNetCalculator.Tests.Design
         {
             var familyLiteral = new Regex(@"new\s+(?:System\.Windows\.Media\.)?(?:FontFamily|Typeface)\s*\(\s*\""", RegexOptions.Compiled);
             var commentLine = new Regex(@"^[ \t]*(?://|\*).*$", RegexOptions.Multiline);
-            var printLayer = new Regex(@"(?:DrawingService|FixedDocumentBuilder|FlowDocumentBuilder|PdfExportService)\.cs$", RegexOptions.Compiled);
+            // KpTableLayout — общий измеритель таблицы КП (FlowDocument + PDF):
+            // сечёт ширины по печатной семье, поэтому живёт в печатном слое.
+            var printLayer = new Regex(@"(?:DrawingService|FixedDocumentBuilder|FlowDocumentBuilder|PdfExportService|KpTableLayout)\.cs$", RegexOptions.Compiled);
             // AppFontService — источник строк-источников, там литералы и обязаны жить.
             var fontService = new Regex(@"AppFontService\.cs$", RegexOptions.Compiled);
 
@@ -632,7 +635,7 @@ namespace MosquitoNetCalculator.Tests.Design
                 .OrderBy(f => f)
                 .ToList();            Assert.True(offenders.Count == 0,
                 "Семья шрифта в коде — только через AppFontService (Inter/иконки/моно); литералы разрешены лишь в печатном слое " +
-                "(FlowDocumentBuilder/FixedDocumentBuilder/DrawingService/PdfExportService):\n  " +
+                "(FlowDocumentBuilder/FixedDocumentBuilder/DrawingService/PdfExportService/KpTableLayout):\n  " +
                 string.Join("\n  ", offenders));
         }
     }

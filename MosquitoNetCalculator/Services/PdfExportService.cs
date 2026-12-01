@@ -288,32 +288,23 @@ namespace MosquitoNetCalculator.Services
                 {
                     col.Item().Table(t =>
                     {
+                        var colWidths = KpTableLayout.ComputeColumnWidths(valid, 670.0);
                         t.ColumnsDefinition(cd =>
                         {
-                            cd.ConstantColumn(20);
-                            cd.RelativeColumn(3);
-                            cd.RelativeColumn(1.2f);
-                            cd.RelativeColumn(1.3f);
-                            cd.RelativeColumn(1.3f);
-                            cd.RelativeColumn(1.4f);
-                            cd.RelativeColumn(1.9f);
-                            cd.RelativeColumn(1.8f);
-                            cd.ConstantColumn(25);
-                            cd.RelativeColumn(1.9f);
-                            cd.RelativeColumn(2.3f);
-                            cd.RelativeColumn(2.8f);
+                            foreach (double w in colWidths)
+                                cd.RelativeColumn((float)w);
                         });
 
                         t.Header(h =>
                         {
-                            h.Cell().Element(EHeaderCell).Text("#").AlignCenter();
+                            h.Cell().Element(EHeaderCell).Text("№").AlignCenter();
                             h.Cell().Element(EHeaderCell).Text("Наименование");
                             h.Cell().Element(EHeaderCell).Text("Цвет").AlignCenter();
-                            h.Cell().Element(EHeaderCell).Text("Ш, мм").AlignCenter();
-                            h.Cell().Element(EHeaderCell).Text("В, мм").AlignCenter();
+                            h.Cell().Element(EHeaderCell).Text("Ш,\u00A0мм").AlignCenter();
+                            h.Cell().Element(EHeaderCell).Text("В,\u00A0мм").AlignCenter();
                             h.Cell().Element(EHeaderCell).Text("Кол-во").AlignCenter();
                             h.Cell().Element(EHeaderCell).Text("Монтаж").AlignCenter();
-                            h.Cell().Element(EHeaderCell).Text("Площ./Дл.").AlignCenter();
+                            h.Cell().Element(EHeaderCell).Text("Пл./Дл.").AlignCenter();
                             h.Cell().Element(EHeaderCell).Text("Ед.").AlignCenter();
                             h.Cell().Element(EHeaderCell).Text("Цена").AlignRight();
                             h.Cell().Element(EHeaderCell).Text("Сумма").AlignRight();
@@ -324,11 +315,24 @@ namespace MosquitoNetCalculator.Services
                         bool alt = false;
                         foreach (var item in valid)
                         {
-                            var bg = alt ? Colors.Grey.Lighten3 : Colors.White;
+                            var bg = alt ? "#F9FAFB" : "#FFFFFF";
                             alt = !alt;
 
                             t.Cell().Element(c2 => EDataCell(c2, bg)).Text(idx.ToString()).AlignCenter();
-                            t.Cell().Element(c2 => EDataCell(c2, bg)).Text(item.PrintDisplayName ?? "").FontSize(8.5f);
+                            t.Cell().Element(c2 => EDataCell(c2, bg)).Text(txt =>
+                            {
+                                string name = item.PrintDisplayName ?? "";
+                                int parenIdx = name.IndexOf('(');
+                                if (parenIdx > 0 && name.EndsWith(")", StringComparison.Ordinal))
+                                {
+                                    txt.Line(name.Substring(0, parenIdx).TrimEnd()).FontSize(8.5f);
+                                    txt.Span(name.Substring(parenIdx)).FontSize(7.5f).FontColor("#6B7280");
+                                }
+                                else
+                                {
+                                    txt.Span(name).FontSize(8.5f);
+                                }
+                            });
                             t.Cell().Element(c2 => EDataCell(c2, bg)).Text(item.Color ?? "").AlignCenter().FontSize(8.5f);
                             t.Cell().Element(c2 => EDataCell(c2, bg)).Text(item.Width > 0 ? item.Width.ToString("F0") : "").AlignCenter().FontSize(8.5f);
                             t.Cell().Element(c2 => EDataCell(c2, bg)).Text(item.Height > 0 ? item.Height.ToString("F0") : "").AlignCenter().FontSize(8.5f);
@@ -342,15 +346,14 @@ namespace MosquitoNetCalculator.Services
                             t.Cell().Element(c2 => EDataCell(c2, bg)).Text(MoneyFormatService.Format(item.Price)).AlignRight().FontSize(8.5f);
                             t.Cell().Element(c2 => EDataCell(c2, bg)).Text(MoneyFormatService.Format(item.TotalWithDeduction)).AlignRight().FontSize(8.5f);
 
-                            t.Cell().Element(c2 => EDataCell(c2, bg)).AlignCenter().AlignMiddle().Width(55).Svg(DrawingService.GetDrawingSvg(item.Name, item.Width, item.Height));
+                            t.Cell().Element(c2 => EDataCell(c2, bg)).AlignCenter().AlignMiddle().Svg(DrawingService.GetDrawingSvg(item.Name, item.Width, item.Height));
 
                             idx++;
                         }
 
                         double grand = valid.Sum(i => i.TotalWithDeduction);
                         t.Cell().ColumnSpan(10).Element(ETotalRowLabelCell).AlignRight().PaddingRight(8).Text("ИТОГО:").Bold().FontSize(9);
-                        t.Cell().Element(ETotalRowCell).AlignRight().PaddingRight(6).Text(MoneyFormatService.Format(grand)).Bold().FontSize(9);
-                        t.Cell().Element(ETotalRowCell).Text("");
+                        t.Cell().ColumnSpan(2).Element(ETotalRowCell).AlignRight().PaddingRight(6).Text($"{MoneyFormatService.Format(grand)} ₽").Bold().FontSize(9);
                     });
                 }
 
@@ -541,17 +544,17 @@ namespace MosquitoNetCalculator.Services
         }
 
         private static IContainer EHeaderCell(IContainer c) =>
-            c.Background(Colors.Grey.Lighten2).Border(1).BorderColor(Colors.Grey.Medium)
-             .Padding(4).DefaultTextStyle(x => x.Bold().FontSize(7.5f));
+            c.Background("#F3F4F6").Border(0.5f).BorderColor("#D1D5DB").BorderBottom(1.5f).BorderColor("#9CA3AF")
+             .Padding(5).DefaultTextStyle(x => x.SemiBold().FontSize(8f).FontColor("#374151"));
 
         private static IContainer EDataCell(IContainer c, string bg) =>
-            c.Background(bg).Border(1).BorderColor(Colors.Grey.Medium).Padding(4);
+            c.Background(bg).Border(0.5f).BorderColor("#D1D5DB").Padding(5);
 
         private static IContainer ETotalRowCell(IContainer c) =>
-            c.Background(Colors.Grey.Lighten3).Border(1).BorderColor(Colors.Grey.Medium).Padding(4);
+            c.Background("#F3F4F6").BorderTop(1.5f).BorderColor("#6B7280").BorderBottom(0.5f).BorderRight(0.5f).BorderColor("#D1D5DB").Padding(5);
 
         private static IContainer ETotalRowLabelCell(IContainer c) =>
-            c.Background(Colors.Grey.Lighten3).Border(1).BorderColor(Colors.Grey.Medium).Padding(4);
+            c.Background("#F3F4F6").BorderTop(1.5f).BorderColor("#6B7280").BorderBottom(0.5f).BorderLeft(0.5f).BorderColor("#D1D5DB").Padding(5);
 
         private static void BuildAdditionalKpPdf(IContainer c, ClientInfo clientInfo, double mainTotal)
         {

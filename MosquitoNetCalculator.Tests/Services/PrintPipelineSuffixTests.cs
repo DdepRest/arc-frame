@@ -46,9 +46,13 @@ namespace MosquitoNetCalculator.Tests.Services
                 return doc != null ? FlowDocumentTextExtractor.ExtractAllText(doc) : "";
             });
 
-            Assert.Contains("Anwis (Антикошка)", text);      // антикошка — в имени строки КП
+            // v3.59.0: суффикс печатается ВТОРОЙ строкой имени (BuildNameParagraph),
+            // поэтому сравниваем без пробелов/переводов строк — важен порядок слов,
+            // а не то, на какой строке оказалась пометка (так же проверяется PDF).
+            var flat = Flat(text);
+            Assert.Contains("Anwis(Антикошка)", flat);      // антикошка — в имени строки КП
             Assert.Contains("(Импост)", text);               // этот же Anwis 1000 мм — и импост
-            Assert.Contains("На навесах (Импост)", text);    // чистый импост — в имени строки КП
+            Assert.Contains("Нанавесах(Импост)", flat);      // чистый импост — в имени строки КП
         }
 
         // ─── PDF: PdfExportService (QuestPDF) ────────────────────────────

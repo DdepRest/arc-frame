@@ -174,12 +174,6 @@
                                       Confirmed="LocationBanner_Confirmed"
                                       ChangeRequested="LocationBanner_ChangeRequested"
                                       Snoozed="LocationBanner_Snoozed"/>
-        <!-- ======================================================= -->
-        <!-- ВОССТАНОВЛЕНИЕ ДОКУМЕНТА (EXCEL-STYLE CRASH RECOVERY)     -->
-        <!-- ======================================================= -->
-        <controls:DraftRecoveryBanner x:Name="DraftBanner"
-                                      Grid.Row="2"/>
-
         <!-- ═══════════════════════════════════════════════════════ -->
         <!-- UPDATE DOWNLOAD PROGRESS BAR                             -->
         <!-- ═══════════════════════════════════════════════════════ -->

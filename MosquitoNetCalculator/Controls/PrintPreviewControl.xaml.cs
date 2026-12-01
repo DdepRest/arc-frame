@@ -40,7 +40,7 @@ namespace MosquitoNetCalculator.Controls
         private PrintService _printService;
         private string _contractNumber;
         private PrintSettings _settings;
-        private readonly List<PrintQueue> _printerQueues = new();
+        private readonly List<string> _printerNames = new();
 
         // ── PDF export data ──
         private List<OrderItem> _items = new();
@@ -218,13 +218,9 @@ namespace MosquitoNetCalculator.Controls
         {
             if (source == null) throw new ArgumentNullException(nameof(source));
 
-            var clean = DeepCloneDocument(source);
-            if (ReferenceEquals(clean, source) && documentFactory != null)
-            {
-                var recreated = documentFactory();
-                if (recreated != null)
-                    clean = recreated;
-            }
+            // Предпочитаем прямую генерацию через documentFactory (~2-5 мс) вместо
+            // дорогой XAML-сериализации (XamlWriter.Save + XamlReader.Parse).
+            var clean = documentFactory?.Invoke() ?? DeepCloneDocument(source);
 
             cleanPageCount = CountPages(clean);
             productionStartPage = 0;
@@ -233,13 +229,7 @@ namespace MosquitoNetCalculator.Controls
             {
                 productionStartPage = cleanPageCount > 0 ? cleanPageCount + 1 : 1;
 
-                var production = DeepCloneDocument(source);
-                if (ReferenceEquals(production, source) && documentFactory != null)
-                {
-                    var recreated = documentFactory();
-                    if (recreated != null)
-                        production = recreated;
-                }
+                var production = documentFactory?.Invoke() ?? DeepCloneDocument(source);
 
                 if (!ReferenceEquals(clean, source) && !ReferenceEquals(production, source) && !ReferenceEquals(clean, production))
                     AppendInstance(clean, production);
@@ -378,8 +368,7 @@ namespace MosquitoNetCalculator.Controls
             SinglePageControl.ValueChanged -= RangeField_ValueChanged;
             CopiesControl.ValueChanged -= CopiesControl_ValueChanged;
 
-            DisposePrinterQueues();
-            _printerQueues.Clear();
+            _printerNames.Clear();
 
             if (_pageNumberDescriptor != null && _innerViewer != null)
             {
@@ -401,7 +390,7 @@ namespace MosquitoNetCalculator.Controls
 
         private void OnLoaded(object sender, RoutedEventArgs e)
         {
-            PopulatePrinterList();
+            _ = PopulatePrinterListAsync();
             RestoreSettings();
 
             PageFromControl.ValueChanged += RangeField_ValueChanged;
@@ -456,11 +445,6 @@ namespace MosquitoNetCalculator.Controls
 
         private void DocumentReader_Loaded(object sender, RoutedEventArgs e)
         {
-            if (DocumentReader.Document != null)
-            {
-                var paginator = ((IDocumentPaginatorSource)DocumentReader.Document).DocumentPaginator;
-                paginator.ComputePageCount();
-            }
             UpdateDimmingOverlay();
             UpdatePageIndicator();
             HideBuiltInToolbar();
@@ -484,14 +468,16 @@ namespace MosquitoNetCalculator.Controls
         //  Printer list
         // ═══════════════════════════════════════════════════════════════
 
-        private void PopulatePrinterList()
+        private async Task PopulatePrinterListAsync()
         {
-            PrinterCombo.Items.Clear();
-            DisposePrinterQueues();
-            _printerQueues.Clear();
-            _printerQueues.AddRange(PrintService.GetInstalledPrintQueues());
+            var (names, defaultName) = await Task.Run(() =>
+                (PrintService.GetInstalledPrinterNamesCached(), PrintService.GetDefaultPrinterName()));
 
-            if (_printerQueues.Count == 0)
+            PrinterCombo.Items.Clear();
+            _printerNames.Clear();
+            _printerNames.AddRange(names);
+
+            if (_printerNames.Count == 0)
             {
                 PrinterCombo.DisplayMemberPath = null;
                 PrinterCombo.Items.Add("Принтеры не найдены");
@@ -502,21 +488,18 @@ namespace MosquitoNetCalculator.Controls
             }
 
             PrinterCombo.IsEnabled = true;
-            PrinterCombo.DisplayMemberPath = "FullName";
-            foreach (var queue in _printerQueues)
-                PrinterCombo.Items.Add(queue);
+            PrinterCombo.DisplayMemberPath = null;
+            foreach (var name in _printerNames)
+                PrinterCombo.Items.Add(name);
 
-            string? target = _settings.PrinterName ?? PrintService.GetDefaultPrinterName();
+            string? target = _settings.PrinterName ?? defaultName;
             int targetIndex = -1;
             if (!string.IsNullOrWhiteSpace(target))
             {
-                targetIndex = _printerQueues.FindIndex(queue =>
-                    string.Equals(queue.FullName, target, StringComparison.OrdinalIgnoreCase));
+                targetIndex = _printerNames.FindIndex(name =>
+                    string.Equals(name, target, StringComparison.OrdinalIgnoreCase));
             }
 
-            // Never silently switch to the first device when a saved target
-            // disappeared. Leave the selection empty and disable Print until
-            // the user explicitly picks an available queue.
             PrinterCombo.SelectedIndex = targetIndex;
             if (targetIndex < 0)
             {
@@ -526,23 +509,14 @@ namespace MosquitoNetCalculator.Controls
             }
         }
 
-        private void DisposePrinterQueues()
-        {
-            foreach (var queue in _printerQueues)
-            {
-                try { queue.Dispose(); }
-                catch (Exception ex) { Debug.WriteLine($"[PrintPreviewControl] Printer queue dispose failed: {ex.Message}"); }
-            }
-        }
-
         private void PrinterCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
-            if (PrinterCombo.SelectedItem is PrintQueue)
+            if (PrinterCombo.SelectedItem is string && _printerNames.Count > 0)
             {
                 PrintButton.IsEnabled = true;
                 PrinterCombo.ToolTip = null;
             }
-            else if (_printerQueues.Count > 0)
+            else if (_printerNames.Count > 0)
             {
                 PrintButton.IsEnabled = false;
             }
@@ -589,8 +563,8 @@ namespace MosquitoNetCalculator.Controls
 
         private void CollectSettingsInto(PrintSettings target)
         {
-            if (PrinterCombo.SelectedItem is PrintQueue selectedQueue && PrinterCombo.IsEnabled)
-                target.PrinterName = selectedQueue.FullName;
+            if (PrinterCombo.SelectedItem is string selectedPrinter && PrinterCombo.IsEnabled && _printerNames.Count > 0)
+                target.PrinterName = selectedPrinter;
             target.Copies = Math.Max(0, CopiesControl.Value);
             target.IncludeProductionCopy = ProductionCopyCheck.IsChecked == true;
             // Нормализация: без копии «В производство» 0 копий недопустимы —
@@ -946,7 +920,58 @@ namespace MosquitoNetCalculator.Controls
 
             WarnIfProductionStampMissing(attempt);
 
-            PrintQueue? queue = PrinterCombo.SelectedItem as PrintQueue;
+            string? selectedPrinterName = PrinterCombo.SelectedItem as string;
+            if (string.IsNullOrWhiteSpace(selectedPrinterName) || _printerNames.Count == 0)
+            {
+                DialogService.ShowMessage(
+                    "Не удалось определить выбранный принтер.\nОбновите окно предпросмотра и попробуйте снова.",
+                    "Ошибка печати",
+                    Window.GetWindow(this));
+                return;
+            }
+
+            attempt.PrinterName = selectedPrinterName;
+            _settings = attempt;
+
+            // Быстрый фоновый путь: если есть исходные данные заказа (_items),
+            // сразу закрываем предпросмотр и выполняем рендер 300 DPI + отправку
+            // в спулер в выделенном STA-потоке без блокировки интерфейса и без
+            // искусственных пауз.
+            if (_items.Count > 0)
+            {
+                var ownerWindow = Window.GetWindow(this);
+                var itemsSnapshot = _items.Select(i => i.Clone()).ToList();
+                var clientSnapshot = new ClientInfo
+                {
+                    ClientPhone = _clientInfo.ClientPhone,
+                    ClientAddress = _clientInfo.ClientAddress,
+                    ContractNumber = _clientInfo.ContractNumber,
+                    ContractDate = _clientInfo.ContractDate,
+                    Notes = _clientInfo.Notes,
+                    HasAdditionalKp = _clientInfo.HasAdditionalKp
+                };
+                foreach (var kp in _clientInfo.AdditionalKps)
+                    clientSnapshot.AdditionalKps.Add(new AdditionalKpItem { Number = kp.Number, Amount = kp.Amount, IsActive = kp.IsActive });
+
+                Closed?.Invoke(this, EventArgs.Empty);
+                ToastService.ShowToast($"Отправка на печать («{selectedPrinterName}»)...", ToastType.Info);
+
+                var (result, printerName) = await PrintService.PrintDirectAsync(itemsSnapshot, clientSnapshot, attempt);
+                if (result.Type == PrintResultType.Success)
+                {
+                    string contractInfo = string.IsNullOrWhiteSpace(clientSnapshot.ContractNumber)
+                        ? "" : $" №{clientSnapshot.ContractNumber.Trim()}";
+                    ToastService.ShowToast($"КП{contractInfo} отправлено на печать («{printerName}»)", ToastType.Success);
+                }
+                else
+                {
+                    DialogService.ShowMessage(result.UserMessage, "Ошибка печати", ownerWindow);
+                }
+                return;
+            }
+
+            // Fallback для автономного PrintPreviewWindow без _items
+            PrintQueue? queue = PrintService.ResolvePrintQueue(selectedPrinterName);
             if (queue == null)
             {
                 DialogService.ShowMessage(
@@ -956,10 +981,6 @@ namespace MosquitoNetCalculator.Controls
                 return;
             }
 
-            // Keep the persisted setting aligned with the exact queue object
-            // selected in the UI, including UNC/server context.
-            attempt.PrinterName = queue.FullName;
-
             PrintTicket ticket;
             try
             {
@@ -967,16 +988,7 @@ namespace MosquitoNetCalculator.Controls
                 ticket.OutputColor = attempt.Color
                     ? OutputColor.Color
                     : OutputColor.Monochrome;
-                // Explicit A4 — prevents XPS writer from applying the printer's
-                // default media size (e.g. Letter, 4×6 photo, etc.) as the page
-                // size on the paginator chain. Without this, the XPS writer may
-                // set PageWidth to a value incompatible with FlowDocument's
-                // ColumnWidth=Infinity → paragraph width becomes NaN.
                 ticket.PageMediaSize = new PageMediaSize(PageMediaSizeName.ISOA4);
-                // Явно задаём прямой порядок страниц (1, 2, ...), чтобы чистый экземпляр
-                // всегда печатался первым, а экземпляр «В ПРОИЗВОДСТВО» — вторым,
-                // даже если в настройках драйвера принтера по умолчанию включен Reverse
-                // (например, у струйных Canon G-серии).
                 ticket.PageOrder = PageOrder.Standard;
             }
             catch (Exception ex)
@@ -985,25 +997,12 @@ namespace MosquitoNetCalculator.Controls
                 ticket = queue.DefaultPrintTicket;
             }
 
-            // v3.43.2.6: switch to busy state BEFORE the heavy BuildFixedDocument
-            // call so the user sees a progress bar + disabled Print button
-            // during the multi-second 200-DPI rasterisation, instead of
-            // perceiving it as a frozen UI. SetPrintingState(true) also resets
-            // PrintProgressBar.Value=0; the bar advances again once SendToQueue
-            // starts (SimulateProgressAsync ticks 1/copies).
             SetPrintingState(true);
             ProgressText.Text = "Подготовка документа к печати...";
 
             DocumentPaginator paginator;
             try
             {
-                // ── v3.43.2+: BuildFixedDocument (rayal packets)
-                // Wraps the FlowDocument into a FixedDocument pre-rasterised at
-                // 300 DPI with vector TextBlock header/footer overlays. Pages
-                // are pre-buffered into a dictionary keyed by source index so
-                // copies share the same BitmapSource. This bypasses the entire
-                // DocumentPaginator wrapper bug (paragraphWidth must be finite)
-                // by never wrapping FlowDocumentPaginator in a subclass.
                 var fixedDoc = PrintService.BuildFixedDocument(
                     _document, attempt, _contractNumber ?? "", DateTime.Now);
                 paginator = fixedDoc.DocumentPaginator;
@@ -1011,17 +1010,11 @@ namespace MosquitoNetCalculator.Controls
             catch (Exception ex)
             {
                 Debug.WriteLine($"[PrintPreviewControl] BuildFixedDocument failed: {ex}");
-                // ex.ToString() includes stack trace so we can pinpoint which
-                // constructor / callsite throws. Surface it in error dialog.
-                string details = $"{ex.GetType().Name}: {ex.Message}\n\n{ex.StackTrace}";
-                Clipboard.SetText(details);
                 DialogService.ShowMessage(
-                    $"Ошибка подготовки документа к печати:\n{ex.Message}\n\n" +
-                    $"Тип: {ex.GetType().Name}\n" +
-                    $"Полный stack trace скопирован в буфер обмена.",
+                    $"Ошибка подготовки документа к печати:\n{ex.Message}",
                     "Ошибка печати",
                     Window.GetWindow(this));
-                SetPrintingState(false);   // v3.43.2.6: re-enable button after failed build
+                SetPrintingState(false);
                 return;
             }
 
@@ -1029,29 +1022,18 @@ namespace MosquitoNetCalculator.Controls
                 ? "КП"
                 : $"КП №{_contractNumber.Trim()}";
 
-            SetPrintingState(true);   // resets ProgressText to "Отправка в очередь..." (good Phase-2 default)
-
             try
             {
                 var printResult = PrintService.SendToQueue(queue, jobName, paginator, ticket);
+                SetPrintingState(false);
 
                 if (printResult.Type == PrintResultType.Success)
                 {
-                    _settings = attempt;
-                    await SimulateProgressAsync(
-                        Math.Max(1, attempt.Copies + (attempt.IncludeProductionCopy ? 1 : 0)));
-                    // Re-enable UI before closing — in overlay mode
-                    // Closed may have no subscribers, leaving button disabled.
-                    SetPrintingState(false);
-                    // Fire Closed event instead of closing window
                     Closed?.Invoke(this, EventArgs.Empty);
+                    ToastService.ShowToast($"КП отправлено на печать («{selectedPrinterName}»)", ToastType.Success);
                 }
                 else if (printResult.IsRetryable)
                 {
-                    // UX-06: fluent confirm; the answer is now honoured — "Да"
-                    // re-runs the print flow (the raw MessageBox previously
-                    // asked the same question and discarded the answer).
-                    SetPrintingState(false);
                     if (DialogService.ShowConfirm(
                             printResult.UserMessage + "\n\nПовторить отправку на печать?",
                             "Ошибка принтера",
@@ -1066,7 +1048,6 @@ namespace MosquitoNetCalculator.Controls
                         printResult.UserMessage,
                         "Ошибка печати",
                         Window.GetWindow(this));
-                    SetPrintingState(false);
                 }
             }
             catch (Exception ex)

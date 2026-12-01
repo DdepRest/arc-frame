@@ -110,6 +110,35 @@ namespace MosquitoNetCalculator.Services
             }
         }
 
+        private static readonly object _printerCacheLock = new();
+        private static List<string>? _cachedPrinterNames;
+        private static DateTime _printerCacheTimestampUtc = DateTime.MinValue;
+        private static readonly TimeSpan PrinterCacheTtl = TimeSpan.FromSeconds(30);
+
+        /// <summary>
+        /// Возвращает кэшированный список имён установленных принтеров (TTL 30 сек),
+        /// чтобы повторное открытие предпросмотра не блокировалось опросом сетевых очередей.
+        /// </summary>
+        public static List<string> GetInstalledPrinterNamesCached(bool forceRefresh = false)
+        {
+            lock (_printerCacheLock)
+            {
+                if (!forceRefresh && _cachedPrinterNames != null &&
+                    DateTime.UtcNow - _printerCacheTimestampUtc < PrinterCacheTtl)
+                {
+                    return new List<string>(_cachedPrinterNames);
+                }
+            }
+
+            var fresh = GetInstalledPrinterNames();
+            lock (_printerCacheLock)
+            {
+                _cachedPrinterNames = fresh;
+                _printerCacheTimestampUtc = DateTime.UtcNow;
+                return new List<string>(fresh);
+            }
+        }
+
         /// <summary>
         /// Возвращает список установленных принтеров (имена), отсортированный по алфавиту.
         /// Включает локальные и сетевые подключения.
@@ -195,6 +224,13 @@ namespace MosquitoNetCalculator.Services
                 var server = new LocalPrintServer();
                 if (!string.IsNullOrWhiteSpace(printerName))
                 {
+                    var defaultQueue = server.DefaultPrintQueue;
+                    if (defaultQueue != null &&
+                        string.Equals(ReadQueueFullName(defaultQueue), printerName, StringComparison.OrdinalIgnoreCase))
+                    {
+                        return defaultQueue;
+                    }
+
                     var queues = server.GetPrintQueues(new[]
                     {
                         EnumeratedPrintQueueTypes.Local,

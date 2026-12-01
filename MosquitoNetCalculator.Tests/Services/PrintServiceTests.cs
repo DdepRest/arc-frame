@@ -331,15 +331,17 @@ namespace MosquitoNetCalculator.Tests.Services
         // «оричневы» (первая «К» и последняя «й» отсечены). Первоначальный fix понизил
         // floor 0.75 → 0.55, но текст стал нечитаемо мелким. Окончательный fix:
         // widen Цвет 0.08 → 0.12 (budget из № 0.05→0.04, Цена 0.10→0.09,
-        // Ш 0.08→0.075, Монтаж 0.075→0.07, Чертёж 0.10→0.09), floor оставлен 0.75.
-        // Теперь usableWidths[2] = 0.12 × 670 − 14 = 66.4 DIP, и
-        // «Коричневый»/«Золотой дуб» shrink только до ~11.4 DIP — читаемо.
+        // Ш 0.08→0.075, Монтаж 0.075→0.07, Чертёж 0.10→0.09).
+        // v3.59.0: дробные доли колонок заменены KpTableLayout — ширины считаются
+        // по фактическому тексту, прежние 0.12 × 670 = 80.4 DIP остались МИНИМУМОМ,
+        // а floor авто-сжатия поднят 0.75 → 0.85 (= 10.2 DIP): мельче color name
+        // на печати читается как серое пятно.
         //
         // Тесты строят FlowDocument, находят Цвет-ячейку в строке таблицы и
         // проверяют: (1) текст не клипается (measuredWidth ≤ usable + tolerance),
         // (2) fontSize остаётся читаемым (≥ 11 DIP для известных длинных цветов),
-        // (3) для сверх-длинных color names auto-shrink не опускается ниже floor 0.75
-        // (= 9 DIP) — защита от regression к нечитаемо мелкому тексту.
+        // (3) для сверх-длинных color names auto-shrink не опускается ниже floor 0.85
+        // (= 10.2 DIP) — защита от regression к нечитаемо мелкому тексту.
         [Fact]
         public void BuildFlowDocument_Korichnevy_NoHorizontalClip()
         {
@@ -397,8 +399,15 @@ namespace MosquitoNetCalculator.Tests.Services
                     $"рендерились на исходном bodyFontSize ({originalBodyFontSize:F2} DIP), " +
                     $"а не shrink'ались до нечитаемого размера.");
 
-                // Цвет column fraction 0.12 × 670 − 14 ≈ 66.4 DIP usable.
-                const double colorUsable = 0.12 * 670 - 14;
+                // v3.59.0: ширины колонок считает KpTableLayout по фактическому
+                // содержимому. Прежний контракт 0.12 × 670 = 80.4 DIP остаётся
+                // МИНИМУМОМ: колонка не должна сузиться обратно в «зажёванный» вид.
+                double colorColumnWidth = itemsTable.Columns[2].Width.Value;
+                Assert.True(
+                    colorColumnWidth >= 0.12 * 670 - 0.5,
+                    $"Цвет-колонка сузилась до {colorColumnWidth:F2} DIP (минимум 0.12 × 670 = {0.12 * 670:F2} DIP).");
+                const double cellOverhead = 14.0; // FlowDocumentBuilder.CellOverheadDip
+                double colorUsable = colorColumnWidth - cellOverhead;
                 var typeface = new Typeface(tb.FontFamily, tb.FontStyle, tb.FontWeight, tb.FontStretch);
                 double measuredWidth = new FormattedText(
                     tb.Text, CultureInfo.CurrentCulture, FlowDirection.LeftToRight,
@@ -469,12 +478,12 @@ namespace MosquitoNetCalculator.Tests.Services
         }
 
         [Fact]
-        public void BuildFlowDocument_UltraLongColorName_HitsFloor0_75()
+        public void BuildFlowDocument_UltraLongColorName_HitsReadabilityFloor()
         {
-            // Regression guard для floor 0.75: сверх-длинный color name
-            // (18 chars + space) должен shrink'аться, но НЕ ниже 9 DIP (0.75 × 12).
-            // Если floor когда-нибудь понизится (например, до 0.55), этот тест
-            // поймает regression — текст станет нечитаемо мелким.
+            // Regression guard для floor 0.85 (v3.59.0, было 0.75): сверх-длинный
+            // color name (18 chars + space) должен shrink'аться, но НЕ ниже 10.2 DIP
+            // (0.85 × 12). Если floor когда-нибудь понизится (например, до 0.55),
+            // этот тест поймает regression — текст станет нечитаемо мелким.
             var items = new List<OrderItem>
             {
                 new()
@@ -501,33 +510,39 @@ namespace MosquitoNetCalculator.Tests.Services
                 var tb = (TextBlock)container.Child;
                 Assert.Equal("Тёмный орех экстра", tb.Text);
 
-                // Floor 0.75 контракт: fontSize не может упасть ниже 9 DIP.
-                // Для сверх-длинного цвета auto-shrink должен дойти до floor 9.0 DIP
-                // и остановиться — не уходить ниже. Текст намеренно выбран таким
-                // длинным, что даже на 9 DIP он НЕ влезает в usable width 66.4 DIP;
+                // Floor 0.85 контракт: fontSize не может упасть ниже 10.2 DIP.
+                // Для сверх-длинного цвета auto-shrink должен дойти до floor и
+                // остановиться — не уходить ниже. Текст намеренно выбран таким
+                // длинным, что даже на floor он НЕ влезает в usable width колонки;
                 // это нормально: floor защищает от нечитаемо мелкого шрифта,
-                // а не гарантирует fit.
+                // а не гарантирует fit (перенос строки добирает остаток).
+                const double bodyFontSize = 9 * 96.0 / 72.0; // 12 DIP
+                const double floorRatio = 0.85;
+                double floorDip = bodyFontSize * floorRatio; // 10.2 DIP
+
                 Assert.True(
-                    tb.FontSize >= 9.0,
-                    $"«{tb.Text}» shrink'ался ниже floor 0.75 ({tb.FontSize:F2} DIP). " +
-                    $"Floor 0.75 (= 9 DIP) — минимально читаемый размер для color names.");
+                    tb.FontSize >= floorDip - 0.01,
+                    $"«{tb.Text}» shrink'ался ниже floor {floorRatio} ({tb.FontSize:F2} DIP < {floorDip:F2} DIP). " +
+                    $"Floor {floorRatio} (= {floorDip:F2} DIP) — минимально читаемый размер для color names.");
 
                 // Должен был произойти shrink до floor (иначе тест тривиальный).
                 Assert.True(
-                    tb.FontSize < 10.0,
-                    $"«{tb.Text}» не shrink'ался до floor ({tb.FontSize:F2} DIP), тест не проверяет floor.");
+                    tb.FontSize < bodyFontSize - 0.1,
+                    $"«{tb.Text}» не shrink'ался ({tb.FontSize:F2} DIP), тест не проверяет floor.");
 
                 // Подтверждаем, что на floor текст всё ещё не влезает —
                 // иначе shrink остановился бы раньше, и floor не был бы проверен.
-                const double colorUsable = 0.12 * 670 - 14;
+                double colorColumnWidth = itemsTable.Columns[2].Width.Value;
+                const double cellOverhead = 14.0; // FlowDocumentBuilder.CellOverheadDip
+                double colorUsable = colorColumnWidth - cellOverhead;
                 var typeface = new Typeface(tb.FontFamily, tb.FontStyle, tb.FontWeight, tb.FontStretch);
                 double measuredWidthAtFloor = new FormattedText(
                     tb.Text, CultureInfo.CurrentCulture, FlowDirection.LeftToRight,
-                    typeface, 9.0, Brushes.Black, 1.0).WidthIncludingTrailingWhitespace;
+                    typeface, floorDip, Brushes.Black, 1.0).WidthIncludingTrailingWhitespace;
 
                 Assert.True(
                     measuredWidthAtFloor > colorUsable,
-                    $"Текст «{tb.Text}» влезает в Цвет usableWidth {colorUsable:F2} DIP на floor 9 DIP " +
+                    $"Текст «{tb.Text}» влезает в Цвет usableWidth {colorUsable:F2} DIP на floor {floorDip:F2} DIP " +
                     $"(width={measuredWidthAtFloor:F2}), поэтому floor не достигнут — выберите более длинный color name.");
             });
         }

@@ -70,7 +70,7 @@ namespace MosquitoNetCalculator
             if (discardDraft)
             {
                 DraftService.DiscardDraft();
-                DraftBanner?.HideBanner();
+                HasUnresolvedPendingDraft = false;
             }
             ViewModel.UndoRedo.Clear();
             UpdateUndoRedoHint();

@@ -1,0 +1,188 @@
+<Window x:Class="MosquitoNetCalculator.Controls.DraftRecoveryDialog"
+        Style="{DynamicResource Window.Shared}"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Восстановление черновика"
+        Width="520"
+        SizeToContent="Height"
+        WindowStartupLocation="CenterOwner"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Background="Transparent"
+        ResizeMode="NoResize"
+        ShowInTaskbar="False"
+        PreviewKeyDown="Window_PreviewKeyDown">
+    <Grid>
+        <!-- Shadow backdrop -->
+        <Border Background="{DynamicResource Surface}"
+                BorderBrush="{DynamicResource BorderHover}" BorderThickness="1"
+                CornerRadius="{DynamicResource Radius.Lg}" Margin="{DynamicResource Gap.Window}">
+            <Border.Effect>
+                <DropShadowEffect BlurRadius="36" ShadowDepth="8" Opacity="0.60"
+                                  Color="{DynamicResource ShadowColor}"/>
+            </Border.Effect>
+        </Border>
+
+        <!-- Main dialog card -->
+        <Border Background="{DynamicResource Surface}"
+                BorderBrush="{DynamicResource BorderHover}"
+                BorderThickness="1"
+                CornerRadius="{DynamicResource Radius.Lg}"
+                Margin="{DynamicResource Gap.Window}"
+                SnapsToDevicePixels="True">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>  <!-- Header -->
+                    <RowDefinition Height="Auto"/>  <!-- Content -->
+                    <RowDefinition Height="Auto"/>  <!-- Footer -->
+                </Grid.RowDefinitions>
+
+                <!-- Header -->
+                <Border Grid.Row="0" Background="{DynamicResource HeaderBg}"
+                        CornerRadius="{DynamicResource Radius.CardHeader}"
+                        Padding="{DynamicResource Pad.DialogHeader}"
+                        BorderBrush="{DynamicResource Border}" BorderThickness="0,0,0,1"
+                        MouseLeftButtonDown="TitleBar_MouseLeftButtonDown">
+                    <Grid>
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <Border Width="28" Height="28" CornerRadius="{DynamicResource Radius.Sm}"
+                                    Background="{DynamicResource AccentLight}"
+                                    VerticalAlignment="Center" Margin="{DynamicResource Gap.Inline}">
+                                <TextBlock Text="&#xE81C;" FontFamily="{DynamicResource Font.Icon}"
+                                           FontSize="{StaticResource Type.Body}" Foreground="{DynamicResource AccentText}"
+                                           HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </Border>
+                            <TextBlock x:Name="TxtDialogTitle"
+                                       Text="Восстановление черновика"
+                                       FontSize="{StaticResource Type.Subtitle}"
+                                       FontWeight="SemiBold"
+                                       Foreground="{DynamicResource TextPrimary}"
+                                       VerticalAlignment="Center"/>
+                        </StackPanel>
+                        <Button x:Name="BtnClose"
+                                Style="{DynamicResource DialogCloseButton}"
+                                HorizontalAlignment="Right" VerticalAlignment="Center"
+                                Click="BtnClose_Click"
+                                ToolTip="Закрыть"/>
+                    </Grid>
+                </Border>
+
+                <!-- Content -->
+                <StackPanel Grid.Row="1" Margin="{DynamicResource Gap.DialogFooterLg}">
+                    <TextBlock x:Name="TxtPrompt"
+                               Text="Обнаружен несохранённый черновик заказа. Восстановите его или удалите, чтобы начать новый заказ:"
+                               FontSize="{StaticResource Type.Body}"
+                               Foreground="{DynamicResource TextPrimary}"
+                               TextWrapping="Wrap"
+                               Margin="{DynamicResource Gap.Block}"/>
+
+                    <!-- Draft summary card -->
+                    <Border Background="{DynamicResource SurfaceVariant}"
+                            BorderBrush="{DynamicResource Border}"
+                            BorderThickness="1"
+                            CornerRadius="{DynamicResource Radius.Control}"
+                            Padding="{DynamicResource Pad.Control}">
+                        <StackPanel>
+                            <Grid Margin="{DynamicResource Gap.Block}">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock x:Name="TxtDraftClient"
+                                           Grid.Column="0"
+                                           Text="Клиент: Новый заказ"
+                                           FontWeight="SemiBold"
+                                           FontSize="{StaticResource Type.Body}"
+                                           Foreground="{DynamicResource TextPrimary}"
+                                           TextTrimming="CharacterEllipsis"/>
+                                <TextBlock x:Name="TxtDraftDate"
+                                           Grid.Column="1"
+                                           Text="01.01.2026 12:00"
+                                           FontSize="{StaticResource Type.Caption}"
+                                           Foreground="{DynamicResource TextMuted}"
+                                           VerticalAlignment="Center"
+                                           Margin="{DynamicResource Gap.Left}"/>
+                            </Grid>
+
+                            <TextBlock x:Name="TxtDraftSummary"
+                                       Text="Позиций: 0 · Сумма: 0 ₽"
+                                       FontSize="{StaticResource Type.Body}"
+                                       Foreground="{DynamicResource TextSecondary}"
+                                       Margin="{DynamicResource Gap.Block}"/>
+
+                            <TextBlock x:Name="TxtItemsPreview"
+                                       Text=""
+                                       FontSize="{StaticResource Type.Caption}"
+                                       Foreground="{DynamicResource TextMuted}"
+                                       TextWrapping="Wrap"
+                                       Visibility="Collapsed"/>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+
+                <!-- Footer -->
+                <Border Grid.Row="2" Background="{DynamicResource HeaderBg}"
+                        CornerRadius="{DynamicResource Radius.CardFooter}"
+                        Padding="{DynamicResource Pad.Control}"
+                        BorderBrush="{DynamicResource Border}" BorderThickness="0,1,0,0">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+
+                        <!-- Discard -->
+                        <Button x:Name="BtnDiscard"
+                                Grid.Column="0"
+                                Style="{DynamicResource GhostButton}"
+                                Padding="{DynamicResource Pad.DialogBtn}"
+                                Click="BtnDiscard_Click"
+                                ToolTip="Удалить черновик без восстановления">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Style="{DynamicResource FluentIconButton}"
+                                           Text="&#xE74D;"
+                                           Foreground="{DynamicResource Danger}"
+                                           Margin="{DynamicResource Gap.InlineSm}"/>
+                                <TextBlock Text="Удалить"
+                                           Foreground="{DynamicResource Danger}"
+                                           FontWeight="Medium"/>
+                            </StackPanel>
+                        </Button>
+
+                        <!-- Restore actions -->
+                        <StackPanel Grid.Column="2" Orientation="Horizontal">
+                            <Button x:Name="BtnSelective"
+                                    Style="{DynamicResource GhostButton}"
+                                    Padding="{DynamicResource Pad.DialogBtn}"
+                                    Margin="{DynamicResource Gap.InlineSm}"
+                                    Click="BtnSelective_Click"
+                                    ToolTip="Выбрать отдельные позиции из черновика">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Style="{DynamicResource FluentIconButton}"
+                                               Text="&#xE8FD;"
+                                               Margin="{DynamicResource Gap.InlineSm}"/>
+                                    <TextBlock Text="Выбрать позиции…"/>
+                                </StackPanel>
+                            </Button>
+
+                            <Button x:Name="BtnRestore"
+                                    Style="{DynamicResource PrimaryButton}"
+                                    Padding="{DynamicResource Pad.DialogBtn}"
+                                    IsDefault="True"
+                                    Click="BtnRestore_Click"
+                                    ToolTip="Восстановить весь черновик в текущий расчёт">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Style="{DynamicResource FluentIconButton}"
+                                               Text="&#xE777;"
+                                               Margin="{DynamicResource Gap.InlineSm}"/>
+                                    <TextBlock Text="Восстановить" FontWeight="SemiBold"/>
+                                </StackPanel>
+                            </Button>
+                        </StackPanel>
+                    </Grid>
+                </Border>
+            </Grid>
+        </Border>
+    </Grid>
+</Window>

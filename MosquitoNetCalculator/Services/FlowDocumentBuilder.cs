@@ -18,6 +18,8 @@ namespace MosquitoNetCalculator.Services
         private const double MmToDip = 96.0 / 25.4;
         private const double TableContentWidthDip = 670.0;
         private const double CellOverheadDip = 14.0;
+        // Правый отступ блока «ИТОГО»: выравнивает сумму с колонкой «Сумма»
+        // (12-я — «Чертёж», поэтому отступаем на 0.09 ширины таблицы).
         private const double DrawingColumnWidthDip = 0.09 * TableContentWidthDip;
 
         /// <summary>
@@ -203,61 +205,48 @@ namespace MosquitoNetCalculator.Services
                 TextAlignment = TextAlignment.Left
             };
 
-            // v3.48.3: «Монтаж» расширен (0.065→0.095) под «✓ +750»;
-            // компенсация: Наименование −0.01 (переносится по дизайну),
-            // Площ./Дл. −0.01 и Сумма −0.01 (короткие числа). «Цвет» не трогаем:
-            // длинные названия («Коричневый») обязаны рендериться без шринка.
-            // Сумма долей = 1.0.
-            double[] widths = {
-                0.04, 0.135, 0.12, 0.07, 0.065, 0.065,
-                0.095, 0.065, 0.045, 0.09, 0.12, 0.09
-            };
+            var widths = KpTableLayout.ComputeColumnWidths(validItems, TableContentWidthDip);
 
             var usableWidths = new double[widths.Length];
             for (int i = 0; i < widths.Length; i++)
-                usableWidths[i] = widths[i] * TableContentWidthDip - CellOverheadDip;
+                usableWidths[i] = widths[i] - CellOverheadDip;
             foreach (double w in widths)
-                t.Columns.Add(new TableColumn { Width = new GridLength(w, GridUnitType.Star) });
+                t.Columns.Add(new TableColumn { Width = new GridLength(w, GridUnitType.Pixel) });
 
             var bodyFontSize = 9 * 96.0 / 72.0;
             var headerPt = 8.0;
+            var headerFg = new SolidColorBrush(Color.FromRgb(0x37, 0x41, 0x51));
+            headerFg.Freeze();
+            var headerBottomBrush = new SolidColorBrush(Color.FromRgb(0x9C, 0xA3, 0xAF));
+            headerBottomBrush.Freeze();
+            var gridBorderBrush = new SolidColorBrush(Color.FromRgb(0xD1, 0xD5, 0xDB));
+            gridBorderBrush.Freeze();
 
             var header = new TableRowGroup();
             var hrow = new TableRow
             {
-                Background = new SolidColorBrush(Color.FromRgb(0xE0, 0xE0, 0xE0)),
+                Background = new SolidColorBrush(Color.FromRgb(0xF3, 0xF4, 0xF6)),
                 FontSize = headerPt * 96.0 / 72.0,
-                FontWeight = FontWeights.SemiBold
+                FontWeight = FontWeights.SemiBold,
+                Foreground = headerFg
             };
-            string[] headers = {
-                "№", "Наименование", "Цвет", "Ш,\u00A0мм", "В,\u00A0мм", "Кол-во",
-                "Монтаж", "Площ./Дл.", "Ед.", "Цена", "Сумма", "Чертёж"
-            };
-            for (int i = 0; i < headers.Length; i++)
+            for (int i = 0; i < KpTableLayout.Headers.Length; i++)
             {
-                if (i == 7)
-                {
-                    var p = new Paragraph(new Run(headers[i]))
-                    {
-                        TextAlignment = AlignByIndex(i),
-                        FontWeight = FontWeights.SemiBold,
-                        FontSize = headerPt * 96.0 / 72.0,
-                        LineStackingStrategy = LineStackingStrategy.BlockLineHeight,
-                        LineHeight = headerPt * 96.0 / 72.0 * 1.35,
-                        Margin = new Thickness(3, 4, 3, 4)
-                    };
-                    hrow.Cells.Add(MakeCell(p));
-                }
-                else
-                {
-                    hrow.Cells.Add(MakeNonWrappingCell(
-                        headers[i],
-                        headerPt * 96.0 / 72.0,
-                        AlignByIndex(i),
-                        AlignByIndex(i) == TextAlignment.Right ? HorizontalAlignment.Right : HorizontalAlignment.Center,
-                        usableWidths[i],
-                        isBold: true));
-                }
+                var align = AlignByIndex(i);
+                var hAlign = align == TextAlignment.Right
+                    ? HorizontalAlignment.Right
+                    : (align == TextAlignment.Left ? HorizontalAlignment.Left : HorizontalAlignment.Center);
+                var cell = MakeWrappingCell(
+                    KpTableLayout.Headers[i],
+                    headerPt * 96.0 / 72.0,
+                    align,
+                    hAlign,
+                    usableWidths[i],
+                    isBold: true,
+                    allowShrink: false);
+                cell.BorderBrush = gridBorderBrush;
+                cell.BorderThickness = new Thickness(0.75, 0.75, 0.75, 1.5);
+                hrow.Cells.Add(cell);
             }
             header.Rows.Add(hrow);
             t.RowGroups.Add(header);
@@ -276,7 +265,7 @@ namespace MosquitoNetCalculator.Services
             {
                 var row = new TableRow
                 {
-                    Background = alt ? new SolidColorBrush(Color.FromRgb(0xF0, 0xF0, 0xF0)) : Brushes.Transparent,
+                    Background = alt ? new SolidColorBrush(Color.FromRgb(0xF9, 0xFA, 0xFB)) : Brushes.Transparent,
                     FontSize = bodyFontSize
                 };
 
@@ -304,12 +293,7 @@ namespace MosquitoNetCalculator.Services
                 }
                 else
                 {
-                    row.Cells.Add(MakeCell(new Paragraph(new Run(item.PrintDisplayName ?? ""))
-                    {
-                        LineStackingStrategy = LineStackingStrategy.BlockLineHeight,
-                        LineHeight = bodyFontSize * 1.4,
-                        Margin = new Thickness(3, 4, 3, 4)
-                    }));
+                    row.Cells.Add(MakeCell(BuildNameParagraph(item.PrintDisplayName ?? "", bodyFontSize)));
                 }
                 row.Cells.Add(MakeCenteredCell(item.Color ?? "", bodyFontSize, usableWidths[2]));
                 row.Cells.Add(MakeCenteredCell(FormatIntWithNbsp(item.Width), bodyFontSize, usableWidths[3]));
@@ -326,15 +310,15 @@ namespace MosquitoNetCalculator.Services
 
                 var imageCell = new TableCell
                 {
-                    BorderBrush = new SolidColorBrush(Color.FromRgb(0x99, 0x99, 0x99)),
-                    BorderThickness = new Thickness(1),
-                    Padding = new Thickness(4, 5, 4, 5)
+                    BorderBrush = gridBorderBrush,
+                    BorderThickness = new Thickness(0.75),
+                    Padding = new Thickness(5, 6, 5, 6)
                 };
                 int estLines = item.IsSlope ? 2 : (item.PrintDisplayName?.Length ?? 0) > 28 ? 2 : 1;
                 double textRowHeight = estLines * bodyFontSize * 1.35 + 10;
-                double drawingImageHeight = 54.0 / 100.0 * 44.0;
+                double drawingImageHeight = 54.0 / 100.0 * 48.0;
                 double minGridHeight = Math.Max(drawingImageHeight, textRowHeight);
-                var drawingImage = DrawingService.CreateDrawingImageElement(item.Name, item.Width, item.Height, displayWidth: 42);
+                var drawingImage = DrawingService.CreateDrawingImageElement(item.Name, item.Width, item.Height, displayWidth: 48);
                 var centeredContent = DrawingService.WrapForCentering(drawingImage, minGridHeight);
                 imageCell.Blocks.Add(new BlockUIContainer(centeredContent) { Margin = new Thickness(0) });
                 row.Cells.Add(imageCell);
@@ -345,9 +329,11 @@ namespace MosquitoNetCalculator.Services
             }
 
             double grand = validItems.Sum(i => i.TotalWithDeduction);
+            var totalTopBrush = new SolidColorBrush(Color.FromRgb(0x6B, 0x72, 0x80));
+            totalTopBrush.Freeze();
             var totalRow = new TableRow
             {
-                Background = new SolidColorBrush(Color.FromRgb(0xD5, 0xD5, 0xD5)),
+                Background = new SolidColorBrush(Color.FromRgb(0xF3, 0xF4, 0xF6)),
                 FontWeight = FontWeights.Bold,
                 FontSize = 9 * 96.0 / 72.0
             };
@@ -355,33 +341,30 @@ namespace MosquitoNetCalculator.Services
             {
                 TextAlignment = TextAlignment.Right,
                 FontWeight = FontWeights.Bold,
+                Margin = new Thickness(4, 6, 6, 6),
                 LineStackingStrategy = LineStackingStrategy.BlockLineHeight,
                 LineHeight = 9 * 96.0 / 72.0 * 1.35
             })
             {
                 ColumnSpan = 10,
-                BorderBrush = new SolidColorBrush(Color.FromRgb(0x99, 0x99, 0x99)),
-                BorderThickness = new Thickness(1, 2, 1, 1)
+                BorderBrush = totalTopBrush,
+                BorderThickness = new Thickness(0.75, 1.5, 0, 0.75)
             };
-            var totalSumCell = new TableCell(new Paragraph(new Run(MoneyFormatService.Format(grand)))
+            var totalSumCell = new TableCell(new Paragraph(new Run(MoneyFormatService.Format(grand) + " ₽"))
             {
                 TextAlignment = TextAlignment.Right,
                 FontWeight = FontWeights.Bold,
+                Margin = new Thickness(4, 6, 6, 6),
                 LineStackingStrategy = LineStackingStrategy.BlockLineHeight,
                 LineHeight = 9 * 96.0 / 72.0 * 1.35
             })
             {
-                BorderBrush = new SolidColorBrush(Color.FromRgb(0x99, 0x99, 0x99)),
-                BorderThickness = new Thickness(1, 2, 1, 1)
-            };
-            var totalEmpty = new TableCell(new Paragraph(new Run("")))
-            {
-                BorderBrush = new SolidColorBrush(Color.FromRgb(0x99, 0x99, 0x99)),
-                BorderThickness = new Thickness(1, 2, 1, 1)
+                ColumnSpan = 2,
+                BorderBrush = totalTopBrush,
+                BorderThickness = new Thickness(0, 1.5, 0.75, 0.75)
             };
             totalRow.Cells.Add(totalLabelCell);
             totalRow.Cells.Add(totalSumCell);
-            totalRow.Cells.Add(totalEmpty);
             body.Rows.Add(totalRow);
             t.RowGroups.Add(body);
             return t;
@@ -415,30 +398,63 @@ namespace MosquitoNetCalculator.Services
                 : v.ToString(CultureInfo.InvariantCulture);
         }
 
+        private static Paragraph BuildNameParagraph(string displayName, double bodyFontSize)
+        {
+            var para = new Paragraph
+            {
+                LineStackingStrategy = LineStackingStrategy.BlockLineHeight,
+                LineHeight = bodyFontSize * 1.4,
+                Margin = new Thickness(3, 4, 3, 4)
+            };
+
+            int parenIdx = displayName.IndexOf('(');
+            if (parenIdx > 0 && displayName.EndsWith(")", StringComparison.Ordinal))
+            {
+                string mainPart = displayName.Substring(0, parenIdx).TrimEnd();
+                string notePart = displayName.Substring(parenIdx);
+                para.Inlines.Add(new Run(mainPart));
+                para.Inlines.Add(new LineBreak());
+                var mutedBrush = new SolidColorBrush(Color.FromRgb(0x6B, 0x72, 0x80));
+                mutedBrush.Freeze();
+                para.Inlines.Add(new Run(notePart)
+                {
+                    FontSize = bodyFontSize * 0.88,
+                    Foreground = mutedBrush
+                });
+            }
+            else
+            {
+                para.Inlines.Add(new Run(displayName));
+            }
+
+            return para;
+        }
+
         private static TableCell MakeCell(Block content)
         {
-            var cellBorder = new SolidColorBrush(Color.FromRgb(0x99, 0x99, 0x99));
+            var cellBorder = new SolidColorBrush(Color.FromRgb(0xD1, 0xD5, 0xDB));
             cellBorder.Freeze();
             return new TableCell(content)
             {
                 BorderBrush = cellBorder,
-                BorderThickness = new Thickness(1),
-                Padding = new Thickness(4, 5, 4, 5)
+                BorderThickness = new Thickness(0.75),
+                Padding = new Thickness(3, 5, 3, 5)
             };
         }
 
-        private static TableCell MakeNonWrappingCell(
+        private static TableCell MakeWrappingCell(
             string text,
             double fontSize,
             TextAlignment textAlignment,
             HorizontalAlignment horizontalAlignment,
             double availableWidthDip,
-            bool isBold = false)
+            bool isBold = false,
+            bool allowShrink = true)
         {
             text ??= "";
 
             double effectiveSize = fontSize;
-            if (availableWidthDip > 0 && !string.IsNullOrEmpty(text))
+            if (allowShrink && availableWidthDip > 0 && !string.IsNullOrEmpty(text))
             {
                 var typeface = new Typeface(
                     new FontFamily("Segoe UI"),
@@ -450,10 +466,12 @@ namespace MosquitoNetCalculator.Services
                     text, CultureInfo.CurrentCulture, FlowDirection.LeftToRight,
                     typeface, size, Brushes.Black, 1.0).WidthIncludingTrailingWhitespace;
 
+                // Шаг 0.5 не должен «перешагнуть» пол: без Math.Max цикл
+                // останавливался на 0.833 вместо 0.85 (10.0 вместо 10.2 DIP).
                 while (Measure(effectiveSize) > availableWidthDip
-                       && effectiveSize > fontSize * 0.75)
+                       && effectiveSize > fontSize * 0.85)
                 {
-                    effectiveSize -= 0.5;
+                    effectiveSize = Math.Max(fontSize * 0.85, effectiveSize - 0.5);
                 }
             }
 
@@ -463,26 +481,25 @@ namespace MosquitoNetCalculator.Services
                 TextAlignment = textAlignment,
                 FontSize = effectiveSize,
                 FontWeight = isBold ? FontWeights.SemiBold : FontWeights.Normal,
-                TextWrapping = TextWrapping.NoWrap,
+                TextWrapping = TextWrapping.Wrap,
                 TextTrimming = TextTrimming.None,
                 HorizontalAlignment = horizontalAlignment,
                 VerticalAlignment = VerticalAlignment.Center,
                 LineHeight = effectiveSize * 1.35,
                 LineStackingStrategy = LineStackingStrategy.BlockLineHeight
             };
-            var horizontalMargin = horizontalAlignment == HorizontalAlignment.Right ? 3 : 2;
             var container = new BlockUIContainer(tb)
             {
-                Margin = new Thickness(horizontalMargin, 4, horizontalMargin, 4)
+                Margin = new Thickness(0, 3, 0, 3)
             };
             return MakeCell(container);
         }
 
         private static TableCell MakeCenteredCell(string text, double fontSize, double availableWidthDip)
-            => MakeNonWrappingCell(text, fontSize, TextAlignment.Center, HorizontalAlignment.Center, availableWidthDip);
+            => MakeWrappingCell(text, fontSize, TextAlignment.Center, HorizontalAlignment.Center, availableWidthDip);
 
         private static TableCell MakeRightAlignedCell(string text, double availableWidthDip)
-            => MakeNonWrappingCell(
+            => MakeWrappingCell(
                 text,
                 9 * 96.0 / 72.0,
                 TextAlignment.Right,

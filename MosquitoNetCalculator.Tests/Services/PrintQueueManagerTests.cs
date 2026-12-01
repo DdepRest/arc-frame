@@ -25,14 +25,12 @@ namespace MosquitoNetCalculator.Tests.Services
         }
 
         [Fact]
-        public void PrinterPickerContract_UsesQueueObjectAndFullName()
+        public void PrinterPickerContract_UsesPrinterFullNameString()
         {
-            var xaml = ReadSource("Controls/PrintPreviewControl.xaml");
             var code = ReadSource("Controls/PrintPreviewControl.xaml.cs");
 
-            Assert.Contains("DisplayMemberPath=\"FullName\"", xaml);
-            Assert.Contains("PrinterCombo.SelectedItem as PrintQueue", code);
-            Assert.Contains("target.PrinterName = selectedQueue.FullName", code);
+            Assert.Contains("PrinterCombo.SelectedItem as string", code);
+            Assert.Contains("target.PrinterName = selectedPrinter", code);
             Assert.Contains("PrinterCombo.SelectedIndex = targetIndex", code);
             Assert.DoesNotContain("else if (targetIndex < 0)\n                PrinterCombo.SelectedIndex = 0", code);
         }

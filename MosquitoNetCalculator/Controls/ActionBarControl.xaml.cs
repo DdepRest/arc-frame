@@ -145,7 +145,6 @@ namespace MosquitoNetCalculator.Controls
             mw.RefreshOrdersList();
             mw.MarkClean();
             mw.DraftService.DiscardDraft();
-            mw.DraftBanner?.HideBanner();
             mw.UndoRedo.Clear();
             // Стек пуст — подсказка «Ctrl+Z — отменить» больше не правдива.
             mw.UpdateUndoRedoHint();
@@ -158,6 +157,8 @@ namespace MosquitoNetCalculator.Controls
         private void BtnNewOrder_Click(object sender, RoutedEventArgs e)
         {
             if (!TryGetMainWindow(nameof(BtnNewOrder_Click), out var mw)) return;
+            if (!mw.EnsurePendingDraftResolved()) return;
+
             var validItems = mw.OrderItems.Where(i => !string.IsNullOrEmpty(i.Name) && i.Total > 0).ToList();
             if (mw.IsDirty && validItems.Count > 0)
             {
@@ -215,7 +216,6 @@ namespace MosquitoNetCalculator.Controls
                 mw.CalcVM.UnsubscribeAll(mw.UpdateTotal);
                 mw.CalcVM.ClearAll();
                 mw.DraftService.DiscardDraft();
-                mw.DraftBanner?.HideBanner();
                 mw.UpdateTotal();
                 mw.UpdateEmptyState();
 

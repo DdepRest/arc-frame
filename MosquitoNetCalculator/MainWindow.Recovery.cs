@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Windows;
+using MosquitoNetCalculator.Controls;
 using MosquitoNetCalculator.Models;
 using MosquitoNetCalculator.Services;
 
@@ -15,17 +16,15 @@ namespace MosquitoNetCalculator
         internal DraftRecoveryService DraftService => _draftRecoveryService ??= new DraftRecoveryService();
         internal OrderBackupService BackupService => _orderBackupService ??= new OrderBackupService();
 
+        /// <summary>
+        /// True when a pending draft from a previous session was detected on startup
+        /// and has not yet been explicitly restored or discarded by the user.
+        /// While true, creating a new order is blocked.
+        /// </summary>
+        internal bool HasUnresolvedPendingDraft { get; private set; }
+
         internal void InitializeRecoveryAndBackup()
         {
-            // Wire banner events
-            if (DraftBanner != null)
-            {
-                DraftBanner.RestoreRequested += (_, _) => RestorePendingDraft();
-                DraftBanner.SelectiveRestoreRequested += (_, _) => RestoreSelectiveDraft();
-                DraftBanner.PostponeRequested += (_, _) => PostponePendingDraft();
-                DraftBanner.DiscardRequested += (_, _) => DiscardPendingDraft();
-            }
-
             DraftService.DraftSaved += (s, time) =>
             {
                 Dispatcher.InvokeAsync(() =>
@@ -41,25 +40,85 @@ namespace MosquitoNetCalculator
             // Run daily backup asynchronously on startup
             _ = BackupService.CreateDailyBackupIfNeededAsync();
 
-            // Check if there is an unsaved pending draft from a previous session
-            CheckAndShowDraftRecovery(silentIfNoDraft: true);
+            // Check if there is an unsaved pending draft from a previous session.
+            // Defer until ApplicationIdle so MainWindow is fully rendered and visible
+            // behind the modal dialog (dimmed and unclickable).
+            Dispatcher.BeginInvoke(
+                System.Windows.Threading.DispatcherPriority.ApplicationIdle,
+                new Action(() => CheckAndShowDraftRecovery(silentIfNoDraft: true, isMandatory: true)));
         }
 
-        internal void CheckAndShowDraftRecovery(bool silentIfNoDraft = false)
+        internal bool EnsurePendingDraftResolved()
         {
-            if (DraftBanner == null) return;
+            if (!HasUnresolvedPendingDraft)
+                return true;
 
-            if (DraftService.HasPendingDraft())
+            ToastService.ShowToast(
+                "Сначала выберите действие для несохранённого черновика (восстановить или удалить).",
+                ToastType.Warning);
+            CheckAndShowDraftRecovery(silentIfNoDraft: true, isMandatory: true);
+            return !HasUnresolvedPendingDraft;
+        }
+
+        internal void CheckAndShowDraftRecovery(bool silentIfNoDraft = false, bool isMandatory = false)
+        {
+            if (!DraftService.HasPendingDraft())
             {
-                var draft = DraftService.LoadDraft();
-                if (draft != null)
+                HasUnresolvedPendingDraft = false;
+                if (!silentIfNoDraft)
                 {
-                    DraftBanner.DisplayDraft(draft);
+                    ToastService.ShowToast("Несохранённых черновиков нет.", ToastType.Info);
                 }
+                return;
             }
-            else if (!silentIfNoDraft)
+
+            var draft = DraftService.LoadDraft();
+            if (draft == null)
             {
-                ToastService.ShowToast("Несохранённых черновиков нет.", ToastType.Info);
+                HasUnresolvedPendingDraft = false;
+                return;
+            }
+
+            if (isMandatory)
+                HasUnresolvedPendingDraft = true;
+
+            while (true)
+            {
+                var dlg = new DraftRecoveryDialog(draft, isMandatory) { Owner = this };
+                using (DimmerScope())
+                {
+                    dlg.ShowDialog();
+                }
+
+                switch (dlg.Action)
+                {
+                    case DraftRecoveryAction.RestoreAll:
+                        if (RestorePendingDraft(draft))
+                        {
+                            HasUnresolvedPendingDraft = false;
+                            return;
+                        }
+                        if (!isMandatory) return;
+                        break;
+
+                    case DraftRecoveryAction.RestoreSelective:
+                        if (RestoreSelectiveDraft(draft))
+                        {
+                            HasUnresolvedPendingDraft = false;
+                            return;
+                        }
+                        if (!isMandatory) return;
+                        break;
+
+                    case DraftRecoveryAction.Discard:
+                        DiscardPendingDraft();
+                        HasUnresolvedPendingDraft = false;
+                        return;
+
+                    default:
+                        if (!isMandatory) return;
+                        break;
+                }
             }
         }
 
@@ -119,11 +178,8 @@ namespace MosquitoNetCalculator
             }
         }
 
-        private void RestorePendingDraft()
+        private bool RestorePendingDraft(OrderData draft)
         {
-            var draft = DraftBanner?.CurrentDraft;
-            if (draft == null) return;
-
             if (IsDirty && OrderItems.Any(i => !string.IsNullOrEmpty(i.Name) && i.Total > 0))
             {
                 if (!DialogService.ShowConfirm(
@@ -131,7 +187,7 @@ namespace MosquitoNetCalculator
                     "Восстановление черновика",
                     this))
                 {
-                    return;
+                    return false;
                 }
             }
 
@@ -169,20 +225,19 @@ namespace MosquitoNetCalculator
             UpdateEmptyState();
             UpdateCurrentOrderInfo();
 
-            DraftBanner?.HideBanner();
             ToastService.ShowToast("Черновик успешно восстановлен!", ToastType.Success);
+            return true;
         }
 
-        private void RestoreSelectiveDraft()
+        private bool RestoreSelectiveDraft(OrderData draft)
         {
-            var draft = DraftBanner?.CurrentDraft;
-            if (draft == null || draft.Items == null || draft.Items.Count == 0)
+            if (draft.Items == null || draft.Items.Count == 0)
             {
                 ToastService.ShowToast("В черновике нет позиций для восстановления.", ToastType.Info);
-                return;
+                return false;
             }
 
-            var dlg = new Controls.DraftItemsPickerDialog(draft) { Owner = this };
+            var dlg = new DraftItemsPickerDialog(draft) { Owner = this };
             bool? dialogResult;
             using (DimmerScope())
             {
@@ -194,7 +249,7 @@ namespace MosquitoNetCalculator
                 {
                     var item = itemData.ToOrderItem();
                     item.Recalculate();
-                    
+
                     OrderItems.Add(item);
                 }
 
@@ -202,23 +257,16 @@ namespace MosquitoNetCalculator
                 UpdateEmptyState();
                 MarkDirty();
 
-                DraftBanner?.HideBanner();
                 ToastService.ShowToast($"Восстановлено позиций: {dlg.SelectedItems.Count}", ToastType.Success);
+                return true;
             }
-        }
 
-        private void PostponePendingDraft()
-        {
-            DraftBanner?.HideBanner();
-            if (TxtAutosaveStatus != null)
-                TxtAutosaveStatus.Text = "🕒 Черновик отложен (нажмите для открытия)";
-            ToastService.ShowToast("Черновик отложен. Вы можете открыть его в любое время.", ToastType.Info);
+            return false;
         }
 
         private void DiscardPendingDraft()
         {
             DraftService.DiscardDraft();
-            DraftBanner?.HideBanner();
             if (TxtAutosaveStatus != null)
                 TxtAutosaveStatus.Text = "🕒 Автосохранение включено";
             ToastService.ShowToast("Черновик удалён.", ToastType.Info);

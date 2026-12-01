@@ -245,26 +245,37 @@
         <!-- СПИСОК ВЕРСИЙ (виртуализированный, с группами по годам)  -->
         <!-- ═══════════════════════════════════════════════════════ -->
         <Grid Grid.Row="2">
-            <ScrollViewer x:Name="UpdatesScroll"
-                          VerticalScrollBarVisibility="Auto"
-                          HorizontalScrollBarVisibility="Disabled"
-                          Padding="{DynamicResource Pad.DialogBody}"
-                          CanContentScroll="True"
-                          ScrollChanged="UpdatesScroll_ScrollChanged">
-                <!-- ItemsControl — прямой ребёнок ScrollViewer c CanContentScroll=True
-                     для физической виртуализации карточек через VirtualizingStackPanel. -->
-                <ItemsControl x:Name="UpdatesList"
-                              ItemsSource="{Binding Updates}"
-                              KeyboardNavigation.DirectionalNavigation="Contained"
-                              VirtualizingPanel.IsVirtualizing="True"
-                              VirtualizingPanel.IsVirtualizingWhenGrouping="True"
-                              VirtualizingPanel.VirtualizationMode="Recycling"
-                              VirtualizingPanel.ScrollUnit="Pixel">
-                    <ItemsControl.ItemsPanel>
-                        <ItemsPanelTemplate>
-                            <VirtualizingStackPanel/>
-                        </ItemsPanelTemplate>
-                    </ItemsControl.ItemsPanel>
+            <!-- ScrollViewer внутри ControlTemplate ItemsControl (а не снаружи!),
+                 иначе VirtualizingStackPanel не получает viewport и строит
+                 сразу все 40+ карточек без виртуализации. -->
+            <ItemsControl x:Name="UpdatesList"
+                          ItemsSource="{Binding Updates}"
+                          KeyboardNavigation.DirectionalNavigation="Contained"
+                          ScrollViewer.VerticalScrollBarVisibility="Auto"
+                          ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                          ScrollViewer.CanContentScroll="True"
+                          VirtualizingPanel.IsVirtualizing="True"
+                          VirtualizingPanel.IsVirtualizingWhenGrouping="True"
+                          VirtualizingPanel.VirtualizationMode="Recycling"
+                          VirtualizingPanel.ScrollUnit="Pixel">
+                <ItemsControl.Template>
+                    <ControlTemplate TargetType="ItemsControl">
+                        <ScrollViewer x:Name="UpdatesScroll"
+                                      Focusable="False"
+                                      Padding="{DynamicResource Pad.DialogBody}"
+                                      VerticalScrollBarVisibility="{TemplateBinding ScrollViewer.VerticalScrollBarVisibility}"
+                                      HorizontalScrollBarVisibility="{TemplateBinding ScrollViewer.HorizontalScrollBarVisibility}"
+                                      CanContentScroll="{TemplateBinding ScrollViewer.CanContentScroll}"
+                                      ScrollChanged="UpdatesScroll_ScrollChanged">
+                            <ItemsPresenter SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}"/>
+                        </ScrollViewer>
+                    </ControlTemplate>
+                </ItemsControl.Template>
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <VirtualizingStackPanel/>
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
                         <ItemsControl.GroupStyle>
                             <GroupStyle HeaderTemplate="{StaticResource YearGroupHeaderTemplate}"/>
                         </ItemsControl.GroupStyle>
@@ -560,7 +571,6 @@
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
-        </ScrollViewer>
 
         <!-- Пустой результат фильтра/поиска — поверх списка,
              вне ScrollViewer (контент ScrollViewer — ровно один элемент) -->

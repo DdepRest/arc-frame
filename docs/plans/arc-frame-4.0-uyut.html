@@ -1,0 +1,1007 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>A.R.C. Frame 4.0 — Концепт · Компания «Уют»</title>
+<style>
+  :root{
+    --bg:#07070B; --bg2:#0C0C12; --surface:#12121A; --surface2:#171722; --surface3:#1E1E2C;
+    --border:rgba(255,255,255,.07); --border2:rgba(255,255,255,.12);
+    --text:#F2F2F7; --muted:#9A9AB0; --muted2:#6B6B82;
+    --accent:#5B7CFF; --accent2:#8B5CF6; --accent-grad:linear-gradient(135deg,#5B7CFF 0%,#8B5CF6 100%);
+    --success:#22C55E; --warning:#F59E0B; --danger:#EF4444;
+    --r:14px; --r2:10px;
+    --shadow:0 20px 50px rgba(0,0,0,.5);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;
+    background:var(--bg); color:var(--text); overflow:hidden;
+    -webkit-font-smoothing:antialiased;
+  }
+  /* ambient glow */
+  body::before{
+    content:""; position:fixed; inset:0; pointer-events:none; z-index:0;
+    background:
+      radial-gradient(700px 400px at 15% -10%, rgba(91,124,255,.14), transparent 60%),
+      radial-gradient(600px 400px at 90% 0%, rgba(139,92,246,.10), transparent 60%),
+      radial-gradient(500px 500px at 50% 110%, rgba(34,197,94,.05), transparent 60%);
+  }
+  button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit}
+  input,select{font-family:inherit;color:inherit}
+  ::-webkit-scrollbar{width:8px;height:8px}
+  ::-webkit-scrollbar-thumb{background:#2A2A3A;border-radius:99px}
+  ::-webkit-scrollbar-track{background:transparent}
+
+  .app{position:relative;z-index:1;display:flex;flex-direction:column;height:100vh}
+
+  /* ===== TOPBAR ===== */
+  .topbar{
+    height:60px;flex:0 0 60px;display:flex;align-items:center;gap:14px;
+    padding:0 16px;border-bottom:1px solid var(--border);
+    background:rgba(12,12,18,.85);backdrop-filter:blur(16px);
+  }
+  .brand{display:flex;align-items:center;gap:12px;min-width:0}
+  .logo{
+    width:36px;height:36px;border-radius:10px;display:grid;place-items:center;flex:0 0 36px;
+    background:var(--accent-grad);box-shadow:0 8px 24px rgba(91,124,255,.35);
+    font-weight:800;font-size:13px;letter-spacing:.02em;color:#fff;
+  }
+  .brand-name{line-height:1.15}
+  .brand-name b{font-size:14px;letter-spacing:.01em}
+  .brand-name span{display:block;font-size:11px;color:var(--muted)}
+  .ver-pill{
+    font-size:11px;font-weight:700;letter-spacing:.06em;padding:4px 8px;border-radius:99px;
+    background:rgba(91,124,255,.14);color:#A5B8FF;border:1px solid rgba(91,124,255,.25);
+  }
+  .concept-pill{
+    font-size:11px;font-weight:700;padding:4px 9px;border-radius:99px;
+    background:linear-gradient(135deg,rgba(245,158,11,.18),rgba(239,68,68,.12));
+    color:#FCD34D;border:1px solid rgba(245,158,11,.3);
+  }
+  .top-search{
+    flex:1;max-width:520px;margin:0 auto;display:flex;align-items:center;gap:9px;
+    background:var(--surface2);border:1px solid var(--border);border-radius:11px;
+    padding:9px 12px;color:var(--muted);font-size:13px;transition:.2s;
+  }
+  .top-search:hover{border-color:var(--border2);background:var(--surface3)}
+  .top-search kbd{
+    margin-left:auto;font-size:11px;color:var(--muted);background:rgba(255,255,255,.06);
+    border:1px solid var(--border);border-bottom-width:2px;border-radius:6px;padding:2px 6px;font-family:inherit;
+  }
+  .top-actions{display:flex;align-items:center;gap:8px}
+  .btn{
+    display:inline-flex;align-items:center;gap:7px;font-size:13px;font-weight:600;
+    padding:9px 14px;border-radius:10px;border:1px solid var(--border);
+    background:var(--surface2);transition:.18s;white-space:nowrap;
+  }
+  .btn:hover{background:var(--surface3);border-color:var(--border2);transform:translateY(-1px)}
+  .btn:active{transform:translateY(0)}
+  .btn-primary{background:var(--accent-grad);border-color:transparent;color:#fff;box-shadow:0 8px 22px rgba(91,124,255,.35)}
+  .btn-primary:hover{filter:brightness(1.1);background:var(--accent-grad)}
+  .btn-success{background:rgba(34,197,94,.14);border-color:rgba(34,197,94,.3);color:#86EFAC}
+  .btn-success:hover{background:rgba(34,197,94,.22)}
+  .btn-ghost{background:transparent;border-color:transparent;color:var(--muted)}
+  .btn-ghost:hover{color:var(--text);background:rgba(255,255,255,.06)}
+  .icon-btn{
+    width:36px;height:36px;border-radius:10px;display:grid;place-items:center;
+    border:1px solid var(--border);background:var(--surface2);color:var(--muted);transition:.18s;position:relative;
+  }
+  .icon-btn:hover{color:var(--text);background:var(--surface3)}
+  .avatar{
+    width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:800;color:#fff;
+    background:linear-gradient(135deg,#F59E0B,#EF4444);border:2px solid rgba(255,255,255,.15);
+  }
+  .divider-v{width:1px;height:24px;background:var(--border)}
+
+  /* concept banner */
+  .banner{
+    flex:0 0 auto;display:flex;align-items:center;gap:12px;padding:9px 16px;
+    background:linear-gradient(90deg,rgba(91,124,255,.12),rgba(139,92,246,.08),rgba(245,158,11,.08));
+    border-bottom:1px solid var(--border);font-size:12.5px;color:#C7C7D9;
+  }
+  .banner b{color:#fff}
+  .banner .tag{font-size:11px;font-weight:800;letter-spacing:.05em;padding:3px 8px;border-radius:99px;background:rgba(255,255,255,.08);border:1px solid var(--border2);color:#fff;flex:0 0 auto}
+  .banner button{margin-left:auto;font-size:12px;font-weight:700;color:#A5B8FF;padding:6px 10px;border-radius:8px;border:1px solid rgba(91,124,255,.3);background:rgba(91,124,255,.1)}
+  .banner button:hover{background:rgba(91,124,255,.2)}
+
+  /* ===== LAYOUT ===== */
+  .layout{flex:1;display:flex;min-height:0}
+
+  /* sidebar */
+  .sidebar{
+    width:212px;flex:0 0 212px;border-right:1px solid var(--border);
+    background:rgba(10,10,15,.6);padding:14px 10px;display:flex;flex-direction:column;gap:2px;
+  }
+  .side-label{font-size:10px;font-weight:800;letter-spacing:.12em;color:var(--muted2);padding:12px 10px 6px}
+  .nav-item{
+    display:flex;align-items:center;gap:11px;padding:9px 10px;border-radius:10px;
+    font-size:13.5px;font-weight:500;color:var(--muted);transition:.15s;position:relative;text-align:left;width:100%;
+  }
+  .nav-item:hover{color:var(--text);background:rgba(255,255,255,.05)}
+  .nav-item.active{color:#fff;background:linear-gradient(90deg,rgba(91,124,255,.18),rgba(91,124,255,.06));border:1px solid rgba(91,124,255,.22)}
+  .nav-item.active::before{content:"";position:absolute;left:-10px;top:8px;bottom:8px;width:3px;border-radius:99px;background:var(--accent-grad)}
+  .nav-item svg{flex:0 0 18px;opacity:.9}
+  .badge{margin-left:auto;font-size:11px;font-weight:800;background:rgba(255,255,255,.1);border:1px solid var(--border2);padding:1px 7px;border-radius:99px;color:#fff}
+  .badge-beta{font-size:9px;font-weight:900;letter-spacing:.08em;background:linear-gradient(135deg,#F59E0B,#F97316);color:#1A1200;padding:2px 6px;border-radius:5px}
+  .side-foot{margin-top:auto;border-top:1px solid var(--border);padding-top:10px}
+  .user-row{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:10px}
+  .user-row:hover{background:rgba(255,255,255,.05)}
+  .user-row .avatar{width:32px;height:32px;font-size:11px}
+  .user-row b{font-size:13px;display:block}
+  .user-row span{font-size:11px;color:var(--muted)}
+
+  /* main */
+  .main{flex:1;display:grid;grid-template-columns:308px 1fr 352px;gap:0;min-width:0;min-height:0}
+  .col{border-right:1px solid var(--border);display:flex;flex-direction:column;min-height:0;min-width:0;background:rgba(12,12,18,.35)}
+  .col:last-child{border-right:none;background:rgba(14,14,20,.55)}
+  .col-head{padding:14px 14px 10px;flex:0 0 auto}
+  .col-head h2{font-size:13px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:#fff;display:flex;align-items:center;gap:8px}
+  .col-head p{font-size:12px;color:var(--muted);margin-top:3px;line-height:1.4}
+  .col-scroll{flex:1;overflow-y:auto;padding:0 14px 16px;min-height:0}
+
+  /* catalog */
+  .cat-search{
+    display:flex;align-items:center;gap:8px;background:var(--surface2);border:1px solid var(--border);
+    border-radius:10px;padding:9px 11px;margin-bottom:10px;
+  }
+  .cat-search input{flex:1;background:none;border:none;outline:none;font-size:13px;color:var(--text);min-width:0}
+  .cat-search input::placeholder{color:var(--muted2)}
+  .pills{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+  .pill{
+    font-size:12px;font-weight:600;padding:6px 11px;border-radius:99px;
+    border:1px solid var(--border);background:var(--surface2);color:var(--muted);transition:.15s;
+  }
+  .pill:hover{color:var(--text);border-color:var(--border2)}
+  .pill.active{background:#fff;color:#0B0B10;border-color:#fff}
+  .cat-group{font-size:11px;font-weight:800;letter-spacing:.08em;color:var(--muted2);text-transform:uppercase;margin:14px 2px 8px;display:flex;align-items:center;gap:8px}
+  .cat-group::after{content:"";flex:1;height:1px;background:var(--border)}
+  .prod{
+    width:100%;text-align:left;display:flex;gap:11px;padding:11px;border-radius:13px;
+    border:1px solid var(--border);background:var(--surface);margin-bottom:8px;transition:.18s;position:relative;
+  }
+  .prod:hover{border-color:var(--border2);background:var(--surface2);transform:translateX(2px)}
+  .prod.selected{border-color:rgba(91,124,255,.55);background:linear-gradient(135deg,rgba(91,124,255,.12),rgba(139,92,246,.06));box-shadow:0 8px 24px rgba(91,124,255,.12)}
+  .prod.selected::after{
+    content:"✓";position:absolute;top:10px;right:10px;width:20px;height:20px;border-radius:50%;
+    background:var(--accent-grad);color:#fff;font-size:11px;font-weight:900;display:grid;place-items:center;
+  }
+  .thumb{
+    width:46px;height:46px;border-radius:11px;flex:0 0 46px;display:grid;place-items:center;font-size:20px;
+    border:1px solid var(--border2);
+  }
+  .prod b{font-size:13.5px;display:block;line-height:1.25;padding-right:22px}
+  .prod small{font-size:11.5px;color:var(--muted);display:block;margin-top:2px;line-height:1.35}
+  .prod .price{font-size:12px;font-weight:800;color:#A5B8FF;margin-top:5px;display:block}
+  .prod .price span{color:var(--muted2);font-weight:500;font-size:11px}
+  .hit{position:absolute;bottom:10px;right:10px;font-size:9px;font-weight:900;letter-spacing:.06em;padding:2px 6px;border-radius:5px;background:rgba(245,158,11,.18);color:#FCD34D;border:1px solid rgba(245,158,11,.3)}
+
+  /* configurator */
+  .config-wrap{padding:14px}
+  .config-card{
+    background:var(--surface);border:1px solid var(--border);border-radius:16px;overflow:hidden;
+  }
+  .preview{
+    height:196px;position:relative;display:grid;place-items:center;overflow:hidden;
+    background:
+      radial-gradient(400px 200px at 50% 0%, rgba(91,124,255,.16), transparent 70%),
+      linear-gradient(180deg,#171724,#101018);
+    border-bottom:1px solid var(--border);
+  }
+  .preview::before{
+    content:"";position:absolute;inset:0;opacity:.35;
+    background-image:linear-gradient(rgba(255,255,255,.04) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.04) 1px,transparent 1px);
+    background-size:28px 28px;
+  }
+  .preview svg{position:relative;filter:drop-shadow(0 18px 30px rgba(0,0,0,.5))}
+  .preview-badge{
+    position:absolute;top:12px;left:12px;font-size:11px;font-weight:700;padding:5px 9px;border-radius:99px;
+    background:rgba(0,0,0,.45);border:1px solid var(--border2);backdrop-filter:blur(8px);color:#fff;
+  }
+  .preview-dims{
+    position:absolute;bottom:12px;left:50%;transform:translateX(-50%);
+    font-size:12px;font-weight:700;letter-spacing:.04em;padding:6px 12px;border-radius:99px;
+    background:rgba(0,0,0,.55);border:1px solid var(--border2);backdrop-filter:blur(8px);color:#fff;white-space:nowrap;
+  }
+  .form{padding:16px}
+  .form-title{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:14px}
+  .form-title h3{font-size:17px;line-height:1.25}
+  .form-title p{font-size:12px;color:var(--muted);margin-top:3px}
+  .sku{font-size:11px;font-weight:700;color:var(--muted);background:var(--surface2);border:1px solid var(--border);padding:4px 8px;border-radius:7px;white-space:nowrap}
+  .field{margin-bottom:13px}
+  .field label{display:block;font-size:11px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);margin-bottom:7px}
+  .chips{display:flex;gap:6px;flex-wrap:wrap}
+  .chip{
+    font-size:12.5px;font-weight:600;padding:8px 12px;border-radius:9px;
+    border:1px solid var(--border);background:var(--surface2);color:var(--muted);transition:.15s;
+  }
+  .chip:hover{color:var(--text);border-color:var(--border2)}
+  .chip.active{background:#fff;color:#0B0B10;border-color:#fff}
+  .swatches{display:flex;gap:8px;flex-wrap:wrap}
+  .sw{
+    display:flex;align-items:center;gap:7px;font-size:12px;font-weight:600;padding:7px 11px 7px 8px;
+    border-radius:99px;border:1px solid var(--border);background:var(--surface2);color:var(--muted);transition:.15s;
+  }
+  .sw:hover{color:var(--text)}
+  .sw.active{border-color:#fff;color:#fff;background:var(--surface3)}
+  .sw i{width:18px;height:18px;border-radius:50%;border:1px solid rgba(255,255,255,.25);display:block}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .num-input{
+    display:flex;align-items:center;background:var(--surface2);border:1px solid var(--border);border-radius:11px;overflow:hidden;transition:.15s;
+  }
+  .num-input:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px rgba(91,124,255,.18)}
+  .num-input button{width:36px;height:42px;display:grid;place-items:center;font-size:16px;color:var(--muted);flex:0 0 36px}
+  .num-input button:hover{color:#fff;background:rgba(255,255,255,.06)}
+  .num-input input{flex:1;min-width:0;background:none;border:none;outline:none;text-align:center;font-size:15px;font-weight:700;color:#fff}
+  .num-input .unit{font-size:11px;color:var(--muted2);padding-right:10px;font-weight:700}
+  .quick-sizes{display:flex;gap:5px;margin-top:6px;flex-wrap:wrap}
+  .quick-sizes button{font-size:11px;font-weight:700;color:var(--muted);padding:4px 8px;border-radius:7px;border:1px solid var(--border);background:transparent}
+  .quick-sizes button:hover{color:#fff;border-color:var(--border2)}
+  .checks{display:flex;flex-direction:column;gap:7px}
+  .check{
+    display:flex;align-items:center;gap:10px;font-size:13px;padding:10px 12px;border-radius:10px;
+    border:1px solid var(--border);background:var(--surface2);cursor:pointer;transition:.15s;color:var(--muted);
+  }
+  .check:hover{border-color:var(--border2);color:var(--text)}
+  .check.on{border-color:rgba(91,124,255,.4);background:rgba(91,124,255,.08);color:#fff}
+  .check .box{width:20px;height:20px;border-radius:6px;border:1.5px solid var(--border2);display:grid;place-items:center;font-size:12px;flex:0 0 20px;color:transparent}
+  .check.on .box{background:var(--accent-grad);border-color:transparent;color:#fff}
+  .check b{margin-left:auto;font-size:12px;color:#A5B8FF}
+  .calc-box{
+    margin-top:16px;background:linear-gradient(135deg,rgba(91,124,255,.1),rgba(139,92,246,.06));
+    border:1px solid rgba(91,124,255,.22);border-radius:13px;padding:13px 14px;
+  }
+  .calc-row{display:flex;justify-content:space-between;font-size:12.5px;color:var(--muted);padding:3px 0}
+  .calc-row b{color:#fff}
+  .calc-total{display:flex;justify-content:space-between;align-items:baseline;border-top:1px dashed rgba(255,255,255,.14);margin-top:8px;padding-top:10px}
+  .calc-total span{font-size:12px;font-weight:800;letter-spacing:.06em;color:var(--muted)}
+  .calc-total b{font-size:24px;letter-spacing:-.02em}
+  .calc-total b small{font-size:13px;color:var(--muted);font-weight:600}
+  .add-btn{
+    width:100%;margin-top:13px;padding:14px;border-radius:12px;font-size:14px;font-weight:800;color:#fff;
+    background:var(--accent-grad);box-shadow:0 12px 28px rgba(91,124,255,.35);display:flex;align-items:center;justify-content:center;gap:9px;transition:.18s;
+  }
+  .add-btn:hover{filter:brightness(1.12);transform:translateY(-1px)}
+  .add-btn:active{transform:translateY(0)}
+  .hint{font-size:11px;color:var(--muted2);text-align:center;margin-top:9px}
+  .hint kbd{background:rgba(255,255,255,.07);border:1px solid var(--border);border-bottom-width:2px;border-radius:5px;padding:1px 5px;font-size:10px;color:var(--muted);font-family:inherit}
+
+  /* order */
+  .customer{
+    margin:0 14px 12px;background:var(--surface);border:1px solid var(--border);border-radius:13px;padding:12px;
+    display:flex;align-items:center;gap:11px;
+  }
+  .customer .avatar{width:38px;height:38px;flex:0 0 38px}
+  .customer b{font-size:13.5px;display:block}
+  .customer span{font-size:11.5px;color:var(--muted)}
+  .customer button{margin-left:auto;font-size:12px;font-weight:700;color:#A5B8FF;padding:7px 10px;border-radius:8px;border:1px solid rgba(91,124,255,.3);background:rgba(91,124,255,.08);flex:0 0 auto}
+  .order-list{padding:0 14px}
+  .line{
+    background:var(--surface);border:1px solid var(--border);border-radius:13px;padding:12px;margin-bottom:9px;
+    animation:slideIn .3s ease;
+  }
+  @keyframes slideIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  .line-top{display:flex;gap:9px;align-items:flex-start}
+  .line-top b{font-size:13px;line-height:1.3;flex:1}
+  .line-top .del{color:var(--muted2);padding:4px;border-radius:7px;flex:0 0 auto}
+  .line-top .del:hover{color:var(--danger);background:rgba(239,68,68,.1)}
+  .line-params{font-size:11.5px;color:var(--muted);margin-top:3px;line-height:1.45}
+  .line-bottom{display:flex;align-items:center;gap:10px;margin-top:10px}
+  .qty{display:flex;align-items:center;border:1px solid var(--border);border-radius:9px;overflow:hidden;background:var(--surface2)}
+  .qty button{width:28px;height:30px;display:grid;place-items:center;color:var(--muted);font-size:15px}
+  .qty button:hover{color:#fff;background:rgba(255,255,255,.06)}
+  .qty b{min-width:30px;text-align:center;font-size:13px}
+  .line-sum{margin-left:auto;font-size:14px;font-weight:800}
+  .line-sum small{display:block;font-size:10.5px;color:var(--muted2);font-weight:600;text-align:right}
+  .empty{
+    text-align:center;padding:34px 18px;border:1.5px dashed var(--border2);border-radius:14px;color:var(--muted);
+  }
+  .empty .big{font-size:34px;margin-bottom:8px;opacity:.7}
+  .empty b{color:#fff;font-size:14px;display:block;margin-bottom:4px}
+  .empty p{font-size:12px;line-height:1.5}
+  .totals{
+    margin:12px 14px 0;background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:14px;
+  }
+  .tot-row{display:flex;justify-content:space-between;font-size:12.5px;color:var(--muted);padding:4px 0}
+  .tot-row b{color:#fff}
+  .discount{margin:10px 0 4px}
+  .discount label{font-size:11px;font-weight:800;letter-spacing:.06em;color:var(--muted);display:flex;justify-content:space-between}
+  .discount label b{color:#FCD34D}
+  input[type=range]{width:100%;accent-color:#F59E0B;margin-top:8px;height:4px;cursor:pointer}
+  .grand{display:flex;justify-content:space-between;align-items:baseline;border-top:1px solid var(--border);margin-top:12px;padding-top:12px}
+  .grand span{font-size:12px;font-weight:800;letter-spacing:.08em;color:var(--muted)}
+  .grand b{font-size:28px;letter-spacing:-.02em}
+  .grand b small{font-size:13px;color:var(--muted);font-weight:600}
+  .order-actions{padding:12px 14px 14px;display:flex;flex-direction:column;gap:8px}
+  .order-actions .row{display:flex;gap:8px}
+  .order-actions .row .btn{flex:1;justify-content:center}
+  .autosave{display:flex;align-items:center;gap:7px;justify-content:center;font-size:11px;color:var(--muted2);padding-bottom:2px}
+  .dot{width:7px;height:7px;border-radius:50%;background:var(--success);box-shadow:0 0 0 3px rgba(34,197,94,.15)}
+
+  /* statusbar */
+  .statusbar{
+    flex:0 0 30px;display:flex;align-items:center;gap:16px;padding:0 16px;
+    border-top:1px solid var(--border);background:rgba(10,10,15,.8);font-size:11px;color:var(--muted2);
+  }
+  .statusbar b{color:var(--muted)}
+  .statusbar .right{margin-left:auto;display:flex;gap:14px;align-items:center}
+
+  /* modal / palette / toast */
+  .overlay{
+    position:fixed;inset:0;background:rgba(4,4,8,.7);backdrop-filter:blur(6px);z-index:50;
+    display:none;place-items:center;padding:20px;
+  }
+  .overlay.open{display:grid}
+  .modal{
+    width:min(720px,100%);max-height:86vh;overflow:auto;background:var(--surface2);border:1px solid var(--border2);
+    border-radius:18px;box-shadow:var(--shadow);animation:pop .25s ease;
+  }
+  @keyframes pop{from{opacity:0;transform:scale(.97) translateY(8px)}to{opacity:1;transform:none}}
+  .modal-head{padding:18px 20px 0;display:flex;align-items:flex-start;justify-content:space-between;gap:14px}
+  .modal-head h3{font-size:17px}
+  .modal-head p{font-size:12.5px;color:var(--muted);margin-top:4px;line-height:1.5}
+  .modal-body{padding:16px 20px 20px}
+  .compare{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .compare .card{border:1px solid var(--border);border-radius:13px;padding:14px;background:var(--surface)}
+  .compare .card.old{opacity:.85}
+  .compare .card.new{border-color:rgba(91,124,255,.4);background:linear-gradient(180deg,rgba(91,124,255,.08),transparent)}
+  .compare h4{font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;margin-bottom:10px}
+  .compare ul{list-style:none;display:flex;flex-direction:column;gap:7px;font-size:12.5px;color:var(--muted);line-height:1.45}
+  .compare li{display:flex;gap:8px}
+  .compare li::before{content:"—";color:var(--muted2);flex:0 0 auto}
+  .compare .new li::before{content:"✓";color:var(--success);font-weight:900}
+  .compare .old li::before{content:"✕";color:var(--danger);font-weight:900}
+  .palette{width:min(560px,100%);background:var(--surface2);border:1px solid var(--border2);border-radius:16px;overflow:hidden;box-shadow:var(--shadow);animation:pop .2s ease}
+  .palette input{width:100%;background:none;border:none;outline:none;padding:16px 18px;font-size:15px;color:#fff;border-bottom:1px solid var(--border)}
+  .palette-list{padding:8px;max-height:320px;overflow:auto}
+  .palette-item{display:flex;align-items:center;gap:11px;padding:10px 12px;border-radius:10px;font-size:13.5px;color:var(--muted);width:100%;text-align:left}
+  .palette-item:hover,.palette-item.sel{background:rgba(91,124,255,.12);color:#fff}
+  .palette-item kbd{margin-left:auto;font-size:11px;background:rgba(255,255,255,.07);border:1px solid var(--border);border-radius:6px;padding:2px 6px;color:var(--muted)}
+  .toast{
+    position:fixed;bottom:46px;left:50%;transform:translate(-50%,20px);z-index:60;
+    background:#1C1C28;border:1px solid var(--border2);color:#fff;font-size:13px;font-weight:600;
+    padding:11px 16px;border-radius:12px;box-shadow:var(--shadow);opacity:0;pointer-events:none;transition:.3s;
+    display:flex;align-items:center;gap:9px;
+  }
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+  .toast .ok{width:20px;height:20px;border-radius:50%;background:var(--success);display:grid;place-items:center;font-size:11px;flex:0 0 20px}
+
+  @media (max-width:1180px){
+    .main{grid-template-columns:280px 1fr 320px}
+    .sidebar{width:64px;flex-basis:64px}
+    .sidebar .nav-item span,.sidebar .side-label,.sidebar .user-row div,.sidebar .badge{display:none}
+    .nav-item{justify-content:center}
+  }
+  @media (max-width:920px){
+    body{overflow:auto}
+    .app{height:auto;min-height:100vh}
+    .main{grid-template-columns:1fr;grid-auto-rows:auto}
+    .col{border-right:none;border-bottom:1px solid var(--border)}
+    .col-scroll{overflow:visible}
+    .sidebar{display:none}
+    .top-search{display:none}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- TOPBAR: 3 действия вместо 8 -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo">ARC</div>
+      <div class="brand-name">
+        <b>A.R.C. Frame</b>
+        <span>Рудакова 76 · «Компания „Уют“»</span>
+      </div>
+      <span class="ver-pill">v4.0</span>
+      <span class="concept-pill">КОНЦЕПТ</span>
+    </div>
+
+    <button class="top-search" onclick="openPalette()">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+      Поиск товара, заказа, клиента…
+      <kbd>Ctrl K</kbd>
+    </button>
+
+    <div class="top-actions">
+      <button class="btn btn-ghost" onclick="showToast('Шаблоны: 6 сохранённых расчётов')">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 9h18M9 21V9"/></svg>
+        Шаблоны
+      </button>
+      <button class="btn" onclick="showToast('Заказ сохранён в черновики')">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2Z"/><path d="M17 21v-8H7v8M7 3v5h8"/></svg>
+        Сохранить
+      </button>
+      <button class="btn" onclick="openPrint()">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+        Печать КП
+      </button>
+      <button class="btn btn-primary" onclick="newOrder()">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg>
+        Новый заказ
+      </button>
+      <div class="divider-v"></div>
+      <button class="icon-btn" title="Настройки" onclick="showToast('Настройки')">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
+      </button>
+      <div class="avatar">ИП</div>
+    </div>
+  </header>
+
+  <!-- Banner: что изменилось -->
+  <div class="banner">
+    <span class="tag">ЧТО НОВОГО</span>
+    <span><b>Перегрузка убрана:</b> 8 кнопок в шапке → 3 главных действия. Каталог, конфигуратор и заказ — на одном экране, без прокрутки и «пустого» центра.</span>
+    <button onclick="openCompare()">Было → Стало</button>
+  </div>
+
+  <div class="layout">
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+      <div class="side-label">ОСНОВНОЕ</div>
+      <button class="nav-item active">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M8 6h8M8 11h.01M12 11h.01M16 11h.01M8 15h.01M12 15h.01M16 15h.01M8 19h.01M12 19h.01M16 19h.01"/></svg>
+        <span>Расчёт</span>
+      </button>
+      <button class="nav-item" onclick="showToast('Раздел «Заказы»: 12 активных')">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>
+        <span>Заказы</span><span class="badge">12</span>
+      </button>
+      <button class="nav-item" onclick="showToast('Раздел «Цены»: прайс-лист')">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+        <span>Цены</span>
+      </button>
+      <button class="nav-item" onclick="showToast('Авто · Откосы')">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="12" rx="2"/><path d="M2 9h20M7 21h10"/></svg>
+        <span>Авто · Откосы</span>
+      </button>
+      <button class="nav-item" onclick="openPrint()">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+        <span>Печать</span>
+      </button>
+      <div class="side-label">СЛУЖЕБНОЕ</div>
+      <button class="nav-item" onclick="showToast('Обновления: v4.0 — новый интерфейс')">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-2.64-6.36M21 3v6h-6"/></svg>
+        <span>Обновления</span>
+      </button>
+      <button class="nav-item" onclick="showToast('AI-ассистент: подскажет размеры и крепёж')">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/><circle cx="12" cy="12" r="3.2"/></svg>
+        <span>AI Ассистент</span><span class="badge-beta">BETA</span>
+      </button>
+      <div class="side-foot">
+        <div class="user-row">
+          <div class="avatar">ИП</div>
+          <div><b>Иван Петров</b><span>Менеджер · Рудакова 76</span></div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- MAIN 3 COLUMNS -->
+    <main class="main">
+
+      <!-- COL 1: CATALOG -->
+      <section class="col">
+        <div class="col-head">
+          <h2>▦ Каталог</h2>
+          <p>Нажмите на товар — он сразу откроется в конфигураторе справа.</p>
+        </div>
+        <div class="col-scroll">
+          <div class="cat-search">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#6B6B82" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+            <input id="catSearch" placeholder="Поиск по каталогу…" oninput="renderCatalog()">
+          </div>
+          <div class="pills" id="catPills">
+            <button class="pill active" data-cat="all" onclick="setCat('all',this)">Все</button>
+            <button class="pill" data-cat="mesh" onclick="setCat('mesh',this)">Москитные сетки</button>
+            <button class="pill" data-cat="metal" onclick="setCat('metal',this)">Металл</button>
+            <button class="pill" data-cat="parts" onclick="setCat('parts',this)">Комплектующие</button>
+          </div>
+          <div id="catalog"></div>
+          <p style="font-size:11px;color:var(--muted2);line-height:1.5;margin-top:10px;padding:0 2px">
+            💡 В старом интерфейсе каталог занимал весь центр и заказ был не виден. Теперь он — узкая левая колонка, а заказ всегда перед глазами.
+          </p>
+        </div>
+      </section>
+
+      <!-- COL 2: CONFIGURATOR -->
+      <section class="col">
+        <div class="col-head">
+          <h2>⚙ Конфигуратор</h2>
+          <p>Параметры меняются под выбранный товар. Цена пересчитывается мгновенно.</p>
+        </div>
+        <div class="col-scroll">
+          <div class="config-wrap">
+            <div class="config-card">
+              <div class="preview">
+                <span class="preview-badge" id="pvBadge">Москитная сетка</span>
+                <div id="pvArt"></div>
+                <span class="preview-dims" id="pvDims">1200 × 1400 мм</span>
+              </div>
+              <div class="form">
+                <div class="form-title">
+                  <div>
+                    <h3 id="cfgName">Оконная сетка на метал. креплении</h3>
+                    <p id="cfgDesc">Алюминиевый профиль, сетка Fiberglass</p>
+                  </div>
+                  <span class="sku" id="cfgSku">АРТ. MS-04</span>
+                </div>
+
+                <div class="field">
+                  <label>Тип изделия</label>
+                  <div class="chips" id="typeChips"></div>
+                </div>
+
+                <div class="field">
+                  <label>Цвет профиля</label>
+                  <div class="swatches" id="colorSw"></div>
+                </div>
+
+                <div class="grid2">
+                  <div class="field">
+                    <label>Ширина, мм</label>
+                    <div class="num-input">
+                      <button onclick="step('w',-50)">−</button>
+                      <input id="inW" type="number" value="1200" oninput="recalc()">
+                      <button onclick="step('w',50)">+</button>
+                      <span class="unit">мм</span>
+                    </div>
+                    <div class="quick-sizes">
+                      <button onclick="setSize('w',600)">600</button>
+                      <button onclick="setSize('w',900)">900</button>
+                      <button onclick="setSize('w',1200)">1200</button>
+                      <button onclick="setSize('w',1500)">1500</button>
+                    </div>
+                  </div>
+                  <div class="field">
+                    <label>Высота, мм</label>
+                    <div class="num-input">
+                      <button onclick="step('h',-50)">−</button>
+                      <input id="inH" type="number" value="1400" oninput="recalc()">
+                      <button onclick="step('h',50)">+</button>
+                      <span class="unit">мм</span>
+                    </div>
+                    <div class="quick-sizes">
+                      <button onclick="setSize('h',900)">900</button>
+                      <button onclick="setSize('h',1200)">1200</button>
+                      <button onclick="setSize('h',1400)">1400</button>
+                      <button onclick="setSize('h',1800)">1800</button>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="grid2">
+                  <div class="field">
+                    <label>Количество</label>
+                    <div class="num-input">
+                      <button onclick="step('q',-1)">−</button>
+                      <input id="inQ" type="number" value="1" min="1" oninput="recalc()">
+                      <button onclick="step('q',1)">+</button>
+                      <span class="unit">шт</span>
+                    </div>
+                  </div>
+                  <div class="field">
+                    <label>Цена за единицу, ₽</label>
+                    <div class="num-input">
+                      <input id="inPrice" type="number" value="1890" oninput="recalc()" style="text-align:left;padding-left:12px">
+                      <span class="unit">₽</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="field">
+                  <label>Дополнительно</label>
+                  <div class="checks" id="extras"></div>
+                </div>
+
+                <div class="calc-box">
+                  <div class="calc-row"><span>Площадь изделия</span><b id="calcArea">1,68 м²</b></div>
+                  <div class="calc-row"><span>Цена за м²</span><b id="calcM2">1 125 ₽/м²</b></div>
+                  <div class="calc-row"><span>Дополнительно</span><b id="calcExtra">0 ₽</b></div>
+                  <div class="calc-total"><span>ИТОГО ПОЗИЦИЯ</span><b id="calcTotal">1 890 <small>₽</small></b></div>
+                </div>
+
+                <button class="add-btn" onclick="addToOrder()">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg>
+                  Добавить в заказ · <span id="addPrice">1 890 ₽</span>
+                </button>
+                <p class="hint"><kbd>Enter</kbd> — добавить &nbsp;·&nbsp; <kbd>F2</kbd> — повторить последнюю позицию</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- COL 3: ORDER -->
+      <section class="col">
+        <div class="col-head">
+          <h2>🧾 Заказ <span style="color:var(--muted);font-weight:600;text-transform:none;letter-spacing:0">#1042</span></h2>
+          <p>Все позиции и сумма — всегда на экране. Никакого «пустого» центра.</p>
+        </div>
+        <div class="col-scroll" style="padding-bottom:8px">
+          <div class="customer">
+            <div class="avatar">АС</div>
+            <div><b>Анна Соколова</b><span>+7 (916) 234-56-78 · Москва</span></div>
+            <button onclick="showToast('Выбор заказчика')">Изменить</button>
+          </div>
+
+          <div class="order-list" id="orderList"></div>
+
+          <div class="totals">
+            <div class="tot-row"><span>Подытог</span><b id="subTotal">0 ₽</b></div>
+            <div class="discount">
+              <label>Скидка клиенту <b id="discVal">0%</b></label>
+              <input type="range" id="discRange" min="0" max="20" value="0" oninput="renderTotals()">
+            </div>
+            <div class="tot-row"><span>Доставка по городу</span><b>Бесплатно</b></div>
+            <div class="grand"><span>ИТОГО</span><b id="grandTotal">0 <small>₽</small></b></div>
+          </div>
+
+          <div class="order-actions">
+            <div class="row">
+              <button class="btn btn-success" style="flex:1;justify-content:center" onclick="showToast('Заказ #1042 сохранён')">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 6 9 17l-5-5"/></svg>
+                Сохранить заказ
+              </button>
+              <button class="btn" style="flex:1;justify-content:center" onclick="openPrint()">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+                Печать КП
+              </button>
+            </div>
+            <button class="btn btn-ghost" style="justify-content:center" onclick="clearOrder()">Очистить заказ</button>
+            <div class="autosave"><span class="dot"></span> Автосохранение включено · только что</div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- STATUSBAR -->
+  <footer class="statusbar">
+    <span><b>Новый заказ</b> · черновик</span>
+    <span>Позиций: <b id="stCount">0</b></span>
+    <span>Сумма: <b id="stSum">0 ₽</b></span>
+    <div class="right">
+      <span>Enter — добавить</span><span>F2 — повторить</span><span>Ctrl+K — поиск</span>
+      <span>A.R.C. Frame v4.0 · концепт</span>
+    </div>
+  </footer>
+</div>
+
+<!-- COMPARE MODAL -->
+<div class="overlay" id="compareOverlay" onclick="if(event.target===this)closeOverlay('compareOverlay')">
+  <div class="modal">
+    <div class="modal-head">
+      <div>
+        <h3>Было → Стало: как убрана перегрузка</h3>
+        <p>Главный принцип концепта 4.0 — <b style="color:#fff">один экран = один сценарий</b>. Менеджер видит товар, параметры и заказ одновременно.</p>
+      </div>
+      <button class="icon-btn" onclick="closeOverlay('compareOverlay')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="compare">
+        <div class="card old">
+          <h4 style="color:#FCA5A5">✕ v3.58 — сейчас</h4>
+          <ul>
+            <li>8 кнопок в шапке одного веса: «Печать КП», «Сохранить», «Заказчик», «Шаблоны», «Отменить», «Повторить», «Новый заказ», «Очистить всё»</li>
+            <li>Быстрый ввод — 6 полей в ряд, не видно, что выбрано</li>
+            <li>Центр экрана пустой: каталог из 12 чипов без цен и картинок</li>
+            <li>Заказ и итог не видны — сумма 0,00 ₽ внизу, вне фокуса</li>
+            <li>Нет иерархии: непонятно, что главное действие</li>
+          </ul>
+        </div>
+        <div class="card new">
+          <h4 style="color:#86EFAC">✓ v4.0 — концепт</h4>
+          <ul>
+            <li>3 действия в шапке: Шаблоны · Сохранить · Печать КП + главный «Новый заказ»</li>
+            <li>3 колонки: Каталог | Конфигуратор | Заказ — всё на одном экране</li>
+            <li>Конфигуратор с живым превью, размерами и мгновенным пересчётом цены</li>
+            <li>Заказ справа всегда виден: позиции, скидка, итог, автосохранение</li>
+            <li>Горячие клавиши: Enter, F2, Ctrl+K — работа без мыши</li>
+          </ul>
+        </div>
+      </div>
+      <div style="margin-top:14px;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:13px 14px;font-size:12.5px;color:var(--muted);line-height:1.6">
+        <b style="color:#fff">Дизайн-система:</b> тёмная premium-тема (#07070B), акцент — электрический синий → фиолетовый градиент, радиусы 10–16px, один шрифт Inter, иконки в едином стиле. Поддерживается светлая тема и мобильная версия для менеджеров на выезде.
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- PRINT MODAL -->
+<div class="overlay" id="printOverlay" onclick="if(event.target===this)closeOverlay('printOverlay')">
+  <div class="modal" style="width:min(640px,100%)">
+    <div class="modal-head">
+      <div>
+        <h3>Коммерческое предложение · Заказ #1042</h3>
+        <p>Предпросмотр печати КП для клиента. В реальном приложении — PDF с логотипом «Уют».</p>
+      </div>
+      <button class="icon-btn" onclick="closeOverlay('printOverlay')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div style="background:#fff;color:#111;border-radius:12px;padding:22px;font-size:13px;line-height:1.6">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #111;padding-bottom:12px;margin-bottom:14px">
+          <div><b style="font-size:16px">Компания «Уют»</b><br><span style="color:#666">Рудакова 76 · +7 (495) 000-00-00</span></div>
+          <div style="text-align:right"><b>КП №1042</b><br><span style="color:#666">23.11.2026</span></div>
+        </div>
+        <p>Клиент: <b>Анна Соколова</b></p>
+        <div id="printLines" style="margin:12px 0"></div>
+        <div style="display:flex;justify-content:space-between;border-top:1px solid #ddd;padding-top:10px;font-size:15px"><b>Итого:</b><b id="printTotal">0 ₽</b></div>
+        <p style="color:#666;font-size:11px;margin-top:12px">Срок изготовления: 3–5 рабочих дней. Гарантия 2 года.</p>
+      </div>
+      <div style="display:flex;gap:8px;margin-top:14px">
+        <button class="btn btn-primary" style="flex:1;justify-content:center" onclick="showToast('КП отправлено в печать');closeOverlay('printOverlay')">Печать / PDF</button>
+        <button class="btn" style="flex:1;justify-content:center" onclick="showToast('КП отправлено клиенту в WhatsApp')">Отправить клиенту</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- COMMAND PALETTE -->
+<div class="overlay" id="paletteOverlay" onclick="if(event.target===this)closeOverlay('paletteOverlay')">
+  <div class="palette">
+    <input id="paletteInput" placeholder="Поиск товара, действия…" oninput="filterPalette()">
+    <div class="palette-list" id="paletteList"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"><span class="ok">✓</span><span id="toastText"></span></div>
+
+<script>
+const PRODUCTS = [
+  {id:'anwis', cat:'mesh', group:'Москитные сетки', name:'Anwis — оконная сетка', desc:'Роллетная система, сетка Fiberglass', price:2490, sku:'АРТ. MS-01', icon:'🪟', grad:'linear-gradient(135deg,#1E3A5F,#5B7CFF)', types:['Стандарт','Усиленная','С ручкой'], hit:'ХИТ'},
+  {id:'hinge', cat:'mesh', group:'Москитные сетки', name:'На навесах (петлях)', desc:'Классика, открывается как дверь', price:1990, sku:'АРТ. MS-02', icon:'🚪', grad:'linear-gradient(135deg,#3B2A5F,#8B5CF6)', types:['Левая','Правая']},
+  {id:'metal', cat:'mesh', group:'Москитные сетки', name:'Оконная на метал. креплении', desc:'Алюминиевый профиль, Z-крепёж', price:1890, sku:'АРТ. MS-04', icon:'▦', grad:'linear-gradient(135deg,#0F4C4C,#22C55E)', types:['Стандарт','Усиленная'], hit:'ХИТ'},
+  {id:'door', cat:'mesh', group:'Москитные сетки', name:'Дверная сетка', desc:'Для балконных дверей, магнитная', price:3290, sku:'АРТ. MS-05', icon:'🚪', grad:'linear-gradient(135deg,#5F2A2A,#F59E0B)', types:['Магнитная','На липучке']},
+  {id:'otliv', cat:'metal', group:'Изделия из металла', name:'Отлив оконный', desc:'Оцинкованная сталь, полимер', price:890, sku:'АРТ. MT-01', icon:'↘', grad:'linear-gradient(135deg,#374151,#9CA3AF)', types:['100 мм','150 мм','200 мм']},
+  {id:'kozyrek', cat:'metal', group:'Изделия из металла', name:'Козырёк над входом', desc:'Металл + поликарбонат', price:7490, sku:'АРТ. MT-02', icon:'⌂', grad:'linear-gradient(135deg,#1E3A5F,#38BDF8)', types:['Односкатный','Двускатный']},
+  {id:'korob', cat:'metal', group:'Изделия из металла', name:'Короб для кондиционера', desc:'Защитная решётка, металл', price:4290, sku:'АРТ. MT-03', icon:'▣', grad:'linear-gradient(135deg,#3B2A5F,#EC4899)', types:['Стандарт','Усиленный']},
+  {id:'psul', cat:'parts', group:'Комплектующие и материалы', name:'ПСУЛ — уплотнительная лента', desc:'Рулон 10 м, огнестойкая', price:340, sku:'АРТ. KP-01', icon:'➖', grad:'linear-gradient(135deg,#44403C,#A8A29E)', types:['10×2','15×3','20×4']},
+  {id:'uplot', cat:'parts', group:'Комплектующие и материалы', name:'Уплотнение резиновое', desc:'EPDM, для ПВХ-профиля', price:120, sku:'АРТ. KP-02', icon:'◎', grad:'linear-gradient(135deg,#14532D,#22C55E)', types:['EPDM','Силикон']},
+  {id:'brus', cat:'parts', group:'Комплектующие и материалы', name:'Брус деревянный', desc:'Сосна, 40×40, строганный', price:560, sku:'АРТ. KP-03', icon:'▤', grad:'linear-gradient(135deg,#451A03,#F59E0B)', types:['40×40','50×50']},
+  {id:'poyas', cat:'parts', group:'Комплектующие и материалы', name:'Пояс монтажный', desc:'Для откосов, 100 мм', price:210, sku:'АРТ. KP-04', icon:'▬', grad:'linear-gradient(135deg,#1E3A5F,#60A5FA)', types:['100 мм','150 мм']},
+  {id:'material', cat:'parts', group:'Комплектующие и материалы', name:'Материал откосный', desc:'Панель ПВХ 300 мм', price:980, sku:'АРТ. KP-05', icon:'▥', grad:'linear-gradient(135deg,#312E81,#818CF8)', types:['300 мм','400 мм']},
+];
+
+const COLORS = [
+  {name:'Белый', hex:'#F5F5F5'}, {name:'Коричневый', hex:'#7C4A2D'},
+  {name:'Серый', hex:'#9CA3AF'}, {name:'Антрацит', hex:'#2B2B33'},
+  {name:'Золотой дуб', hex:'#C49A3C'}, {name:'Чёрный', hex:'#111111'},
+];
+
+const EXTRAS = [
+  {id:'fast', name:'Крепёж в комплекте', price:150},
+  {id:'pack', name:'Упаковка усиленная', price:290},
+  {id:'urgent', name:'Срочный заказ (+15%)', price:0, percent:true},
+];
+
+let curCat = 'all';
+let curProduct = PRODUCTS[2];
+let curType = curProduct.types[0];
+let curColor = COLORS[0].name;
+let order = [];
+let extraState = {fast:true, pack:false, urgent:false};
+
+const fmt = n => Math.round(n).toLocaleString('ru-RU');
+const $ = id => document.getElementById(id);
+
+function setCat(cat, el){
+  curCat = cat;
+  document.querySelectorAll('#catPills .pill').forEach(p=>p.classList.toggle('active', p.dataset.cat===cat));
+  renderCatalog();
+}
+
+function renderCatalog(){
+  const q = ($('catSearch').value||'').toLowerCase();
+  const list = PRODUCTS.filter(p => (curCat==='all'||p.cat===curCat) && p.name.toLowerCase().includes(q));
+  let html='', lastGroup='';
+  list.forEach(p=>{
+    if(p.group!==lastGroup){ html+=`<div class="cat-group">${p.group}</div>`; lastGroup=p.group; }
+    const sel = p.id===curProduct.id ? ' selected':'';
+    html+=`<button class="prod${sel}" onclick="selectProduct('${p.id}')">
+      <span class="thumb" style="background:${p.grad}">${p.icon}</span>
+      <span style="flex:1;min-width:0"><b>${p.name}</b><small>${p.desc}</small>
+      <span class="price">от ${fmt(p.price)} ₽ <span>/ шт</span></span></span>
+      ${p.hit?`<span class="hit">${p.hit}</span>`:''}
+    </button>`;
+  });
+  $('catalog').innerHTML = html || '<p style="color:var(--muted);font-size:13px;padding:10px 2px">Ничего не найдено. Попробуйте другой запрос.</p>';
+}
+
+function selectProduct(id){
+  curProduct = PRODUCTS.find(p=>p.id===id);
+  curType = curProduct.types[0];
+  $('inPrice').value = curProduct.price;
+  renderCatalog();
+  renderConfig();
+  recalc();
+}
+
+function renderConfig(){
+  $('cfgName').textContent = curProduct.name;
+  $('cfgDesc').textContent = curProduct.desc;
+  $('cfgSku').textContent = curProduct.sku;
+  $('pvBadge').textContent = curProduct.group;
+  $('typeChips').innerHTML = curProduct.types.map(t=>`<button class="chip${t===curType?' active':''}" onclick="setType('${t}')">${t}</button>`).join('');
+  $('colorSw').innerHTML = COLORS.map(c=>`<button class="sw${c.name===curColor?' active':''}" onclick="setColor('${c.name}')"><i style="background:${c.hex}"></i>${c.name}</button>`).join('');
+  $('extras').innerHTML = EXTRAS.map(e=>{
+    const on = extraState[e.id];
+    const priceTxt = e.percent ? '+15%' : `+${fmt(e.price)} ₽`;
+    return `<div class="check${on?' on':''}" onclick="toggleExtra('${e.id}')"><span class="box">✓</span>${e.name}<b>${priceTxt}</b></div>`;
+  }).join('');
+  renderPreview();
+}
+
+function setType(t){ curType=t; renderConfig(); recalc(); }
+function setColor(c){ curColor=c; renderConfig(); recalc(); }
+function toggleExtra(id){ extraState[id]=!extraState[id]; renderConfig(); recalc(); }
+
+function renderPreview(){
+  const w = Math.max(300, Math.min(2000, +$('inW').value||1200));
+  const h = Math.max(300, Math.min(2400, +$('inH').value||1400));
+  $('pvDims').textContent = `${w} × ${h} мм · ${curColor}`;
+  const pw = 150, ph = Math.round(150 * h / w);
+  const col = (COLORS.find(c=>c.name===curColor)||COLORS[0]).hex;
+  $('pvArt').innerHTML = `
+  <svg width="240" height="170" viewBox="0 0 240 170">
+    <rect x="${120-pw/2}" y="${85-ph/2}" width="${pw}" height="${ph}" rx="6" fill="rgba(255,255,255,.06)" stroke="${col}" stroke-width="5"/>
+    <line x1="${120-pw/2}" y1="${85-ph/4}" x2="${120+pw/2}" y2="${85-ph/4}" stroke="rgba(255,255,255,.18)" stroke-width="1.5"/>
+    <line x1="${120-pw/2}" y1="${85}" x2="${120+pw/2}" y2="${85}" stroke="rgba(255,255,255,.18)" stroke-width="1.5"/>
+    <line x1="${120-pw/2}" y1="${85+ph/4}" x2="${120+pw/2}" y2="${85+ph/4}" stroke="rgba(255,255,255,.18)" stroke-width="1.5"/>
+    <line x1="${120-pw/4}" y1="${85-ph/2}" x2="${120-pw/4}" y2="${85+ph/2}" stroke="rgba(255,255,255,.12)" stroke-width="1.5"/>
+    <line x1="${120+pw/4}" y1="${85-ph/2}" x2="${120+pw/4}" y2="${85+ph/2}" stroke="rgba(255,255,255,.12)" stroke-width="1.5"/>
+    <circle cx="${120+pw/2-10}" cy="${85}" r="4" fill="#5B7CFF"/>
+    <text x="120" y="${85+ph/2+22}" text-anchor="middle" fill="#9A9AB0" font-size="10" font-family="Inter,sans-serif">${w} × ${h} мм</text>
+  </svg>`;
+}
+
+function step(k, d){
+  const map = {w:'inW', h:'inH', q:'inQ'};
+  const el = $(map[k]);
+  el.value = Math.max(k==='q'?1:100, (+el.value||0)+d);
+  recalc();
+}
+function setSize(k, v){ $(k==='w'?'inW':'inH').value=v; recalc(); }
+
+function calc(){
+  const w = +$('inW').value||0, h = +$('inH').value||0, q = +$('inQ').value||1;
+  const base = +$('inPrice').value||0;
+  const area = (w*h)/1e6;
+  let extra = 0;
+  EXTRAS.forEach(e=>{
+    if(!extraState[e.id]) return;
+    extra += e.percent ? base*0.15 : e.price;
+  });
+  const unit = base + extra;
+  const total = unit * q;
+  return {w,h,q,base,area,extra,unit,total};
+}
+
+function recalc(){
+  const c = calc();
+  $('calcArea').textContent = c.area.toFixed(2).replace('.',',') + ' м²';
+  $('calcM2').textContent = c.area>0 ? fmt(c.base/c.area)+' ₽/м²' : '—';
+  $('calcExtra').textContent = fmt(c.extra)+' ₽';
+  $('calcTotal').innerHTML = fmt(c.total)+' <small>₽</small>';
+  $('addPrice').textContent = fmt(c.total)+' ₽';
+  renderPreview();
+}
+
+function addToOrder(){
+  const c = calc();
+  if(c.w<=0||c.h<=0){ showToast('Укажите ширину и высоту'); return; }
+  order.push({
+    id: Date.now(),
+    name: curProduct.name,
+    type: curType,
+    color: curColor,
+    w: c.w, h: c.h, q: c.q,
+    unit: c.unit, total: c.total,
+    extras: EXTRAS.filter(e=>extraState[e.id]).map(e=>e.name),
+  });
+  renderOrder();
+  showToast(`«${curProduct.name}» добавлен в заказ`);
+}
+
+function renderOrder(){
+  const box = $('orderList');
+  if(!order.length){
+    box.innerHTML = `<div class="empty"><div class="big">🧺</div><b>Заказ пуст</b><p>Выберите товар в каталоге слева,<br>настройте параметры и нажмите<br>«Добавить в заказ».</p></div>`;
+  } else {
+    box.innerHTML = order.map((l,i)=>`
+      <div class="line">
+        <div class="line-top"><b>${l.name}</b>
+          <button class="del" title="Удалить" onclick="removeLine(${l.id})">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6"/></svg>
+          </button>
+        </div>
+        <div class="line-params">${l.type} · ${l.color} · ${l.w}×${l.h} мм${l.extras.length?'<br>+ '+l.extras.join(', '):''}</div>
+        <div class="line-bottom">
+          <div class="qty"><button onclick="changeQty(${l.id},-1)">−</button><b>${l.q}</b><button onclick="changeQty(${l.id},1)">+</button></div>
+          <div class="line-sum">${fmt(l.total)} ₽<small>${fmt(l.unit)} ₽ / шт</small></div>
+        </div>
+      </div>`).join('');
+  }
+  renderTotals();
+}
+
+function changeQty(id, d){
+  const l = order.find(x=>x.id===id);
+  if(!l) return;
+  l.q = Math.max(1, l.q+d);
+  l.total = l.unit * l.q;
+  renderOrder();
+}
+function removeLine(id){ order = order.filter(x=>x.id!==id); renderOrder(); showToast('Позиция удалена'); }
+function clearOrder(){ if(!order.length) return; order=[]; renderOrder(); showToast('Заказ очищен'); }
+function newOrder(){ order=[]; renderOrder(); showToast('Создан новый заказ #1043'); }
+
+function renderTotals(){
+  const sub = order.reduce((s,l)=>s+l.total,0);
+  const disc = +$('discRange').value||0;
+  $('discVal').textContent = disc+'%';
+  const total = sub * (1 - disc/100);
+  $('subTotal').textContent = fmt(sub)+' ₽';
+  $('grandTotal').innerHTML = fmt(total)+' <small>₽</small>';
+  $('stCount').textContent = order.length;
+  $('stSum').textContent = fmt(total)+' ₽';
+}
+
+function openCompare(){ $('compareOverlay').classList.add('open'); }
+function openPrint(){
+  $('printLines').innerHTML = order.length
+    ? order.map(l=>`<div style="display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px dashed #eee"><span>${l.name} (${l.w}×${l.h}, ${l.color}) × ${l.q}</span><b>${fmt(l.total)} ₽</b></div>`).join('')
+    : '<p style="color:#888">Заказ пуст — добавьте позиции, чтобы сформировать КП.</p>';
+  const sub = order.reduce((s,l)=>s+l.total,0);
+  const disc = +$('discRange').value||0;
+  $('printTotal').textContent = fmt(sub*(1-disc/100))+' ₽';
+  $('printOverlay').classList.add('open');
+}
+function closeOverlay(id){ $(id).classList.remove('open'); }
+
+const PALETTE = [
+  {t:'Добавить товар: Оконная сетка', k:'Enter', fn:()=>{selectProduct('metal');closeOverlay('paletteOverlay');}},
+  {t:'Печать КП', k:'Ctrl+P', fn:openPrint},
+  {t:'Новый заказ', k:'Ctrl+N', fn:()=>{newOrder();closeOverlay('paletteOverlay');}},
+  {t:'Сохранить заказ', k:'Ctrl+S', fn:()=>showToast('Заказ сохранён')},
+  {t:'Открыть шаблоны', k:'', fn:()=>showToast('Шаблоны: 6 расчётов')},
+  {t:'Сравнить: Было → Стало', k:'', fn:openCompare},
+];
+function openPalette(){
+  $('paletteOverlay').classList.add('open');
+  renderPalette(PALETTE);
+  setTimeout(()=>$('paletteInput').focus(),50);
+}
+function renderPalette(list){
+  $('paletteList').innerHTML = list.map((p,i)=>`<button class="palette-item" onclick="PALETTE[${PALETTE.indexOf(p)}].fn()">${p.t}${p.k?`<kbd>${p.k}</kbd>`:''}</button>`).join('') || '<p style="padding:14px;color:var(--muted);font-size:13px">Ничего не найдено</p>';
+}
+function filterPalette(){
+  const q = $('paletteInput').value.toLowerCase();
+  renderPalette(PALETTE.filter(p=>p.t.toLowerCase().includes(q)));
+}
+
+let toastTimer;
+function showToast(msg){
+  $('toastText').textContent = msg;
+  $('toast').classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=>$('toast').classList.remove('show'), 2400);
+}
+
+document.addEventListener('keydown', e=>{
+  if((e.ctrlKey||e.metaKey) && e.key.toLowerCase()==='k'){ e.preventDefault(); openPalette(); }
+  if(e.key==='Escape'){ document.querySelectorAll('.overlay.open').forEach(o=>o.classList.remove('open')); }
+  if(e.key==='Enter' && !e.target.matches('input,textarea')){ addToOrder(); }
+  if(e.key==='F2'){ e.preventDefault(); if(order.length){ const last=order[order.length-1]; order.push({...last,id:Date.now()}); renderOrder(); showToast('Позиция повторена (F2)'); } }
+});
+
+// init
+renderCatalog();
+renderConfig();
+recalc();
+renderOrder();
+</script>
+</body>
+</html>

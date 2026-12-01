@@ -1,9 +1,21 @@
 # Changelog
 
-## Не выпущено
+## 3.59.0 — 2026-11-27 — Модальное восстановление черновиков, тихое автообновление и улучшенный интерфейс
 
 ### Добавлено
 
+- **Профессиональное оформление и автоширина таблицы КП (`KpTableLayout`, `FlowDocumentBuilder`, `PdfExportService`):**
+  - Добавлен единый расчёт автоширины 12 колонок `KpTableLayout.ComputeColumnWidths` под фактическое содержимое заказа с `min/max` границами (без сжатия «Кол-во» и разрыва «Пл./Дл.») и гарантированным минимумом 115 DIP для «Наименования».
+  - В `FlowDocumentBuilder` и `PdfExportService` синхронизированы: мягкая шапка `#F3F4F6` с нижней линией `1.5 px`, тонкая сетка `#D1D5DB`, «зебра» `#F9FAFB`, приглушённый подзаголовок `(Импост)` (`#6B7280`), безопасный перенос длинных значений (`TextWrapping.Wrap` вместо `NoWrap`) и чистая строка `ИТОГО:` без пустой клетки под чертежом.
+- **Оптимизация производительности интерфейса, предпросмотра КП и печати (`UpdatesTabControl`, `OverlayManager`, `PrintPreviewControl`, `PrintQueueManager`, `FixedDocumentBuilder`):**
+  - **Виртуализация «Обновлений»:** `ScrollViewer` перенесён внутрь `ControlTemplate` у `ItemsControl` в `UpdatesTabControl.xaml`, восстановив реальную виртуализацию `VirtualizingStackPanel` (вместо синхронного рендера всех 40+ карточек при открытии).
+  - **Плавность оверлеев:** `OverlayManager.Show` и `MainWindow.ShowPrintOverlay` используют `BitmapCache` на время slide-анимации.
+  - **Быстрый предпросмотр КП:** `PrintPreviewControl.BuildPreviewDocument` использует `documentFactory` напрямую без двойной XAML-сериализации (`XamlWriter.Save/Parse`), убраны повторные `ComputePageCount()`, а список принтеров загружается асинхронно с 30-секундным кэшем (`GetInstalledPrinterNamesCached`).
+  - **Фоновая печать 300 DPI без зависания UI:** `PrintPreviewControl.Print_Click` сразу закрывает предпросмотр и отправляет рендер 300 DPI + `SendToQueue` в фоновый STA-поток (`PrintService.PrintDirectAsync`), без искусственной паузы `SimulateProgressAsync`.
+- **Модальное восстановление черновиков при запуске (`DraftRecoveryDialog`, `MainWindow.Recovery.cs`, `ActionBarControl.xaml.cs`):**
+  - Вместо верхнего баннера-уведомления (`DraftRecoveryBanner`) восстановление несохранённого черновика при старте программы теперь открывается как обязательное модальное диалоговое окно `DraftRecoveryDialog` (в стиле Excel Document Recovery) с превью клиента, даты, суммы и списка позиций.
+  - В обязательном стартовом режиме окно нельзя закрыть без явного выбора действия: **«Восстановить»**, **«Выбрать позиции…»** (через `DraftItemsPickerDialog`) или **«Удалить»**.
+  - Добавлена защита `EnsurePendingDraftResolved()` — пока несохранённый черновик не утверждён (восстановлен или удалён), создание нового заказа заблокировано и повторно открывает диалог восстановления.
 - **Режим разработки без запроса пароля (`dev.bat`, `AppSettingsService.cs`):**
   - При запуске через `dev.bat` устанавливается флаг среды `ARC_DEV_MODE=1`. В этом режиме доступ к настройкам, ценам и админ-панели предоставляется автоматически со старта (`EnsureAdminUnlocked() == true`), избавляя разработчика от регулярного ручного ввода пароля администратора. В штатных релизных сборках у пользователей пароль по-прежнему строго запрашивается.
 - **Гарантированная адаптивность и устранение наложения AI-панели (`MainWindow.AI.cs`, `AiAssistantWindow.xaml.cs`):**
@@ -31,6 +43,8 @@
 
 ### Исправлено
 
+- **Читаемость длинных цветов в печатном КП (`FlowDocumentBuilder`):** floor авто-сжатия поднят `0.75 → 0.85` (10.2 DIP вместо 9.0) — «Тёмный орех экстра» больше не превращается на бумаге в серое пятно. Шаг сжатия 0.5 больше не «перешагивает» пол (раньше цикл останавливался на 10.0 вместо 10.2). Гарды `BuildFlowDocument_Korichnevy_NoHorizontalClip`, `BuildFlowDocument_ZolotoyDub_NoHorizontalClip` и `BuildFlowDocument_UltraLongColorName_HitsReadabilityFloor` сверяют текст с фактической шириной колонки `KpTableLayout`, при этом прежние `0.12 × 670 = 80.4 DIP` остались МИНИМУМОМ ширины Цвет-колонки — она не сузится обратно до «зажёванного» вида.
+- **Стражи дизайн-системы (`DesignTokenGuardTests`, `design-token-budget.json`):** `KpTableLayout` добавлен в печатный слой (литерал «Segoe UI» — измерение бумажной таблицы, а не интерфейсный текст), а рамки и заливки таблицы КП в `PdfExportService` — в бюджет `hexInCode` явной строкой (14 литералов), как уже было сделано для `DrawingService`.
 - **Оптимизация компоновки и выравнивание контуров в админ-панели (`AdminPanelControl.xaml`):**
   - **Устранение пустого пространства («пустоты»):** внешний отступ `Margin="{DynamicResource Gap.PanelSection}"` убран с общего контейнера баннеров `StackPanel Grid.Row="1"` и перенесён внутрь на сами баннеры (`BannerNotConfigured`, `BannerNoConnection`). В обычном режиме, когда баннеры скрыты (`Collapsed`), строка `Grid.Row="1"` схлопывается ровно в 0 px (раньше пустой `StackPanel` создавал паразитный отступ 24 px). Проверено новым тестом `Playtest_BannersCollapsed_DoesNotOccupyVerticalSpace`.
   - **Выравнивание полосы статуса по контуру карточки офиса:** внешнее скругление карточки офиса приведено к семантическому токену `Radius.Card` (12 px). Это восстановило строгую концентричность с внутренним скруглением полосы `Radius.StripeInner` ($12 - 1 = 11\text{ px}$, $R_{inner} = R_{outer} - 1$), устранив излом и визуальный зазор между левой полосой и внешним контуром карточки (зафиксировано в `Playtest_OfficeCard_OuterBorderUsesRadiusCard_ConcentricWithInnerStripe` и проверено пиксельными тестами `CardStripeCornerTests`).

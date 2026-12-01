@@ -824,10 +824,15 @@ namespace MosquitoNetCalculator
             // Slide from right: PrintPanel.Width уже точно вычислена выше
             double panelWidth = PrintPanel.Width > 0 ? PrintPanel.Width : 800;
             PrintSlideTransform.X = panelWidth;
+            PrintPanel.CacheMode = new BitmapCache();
 
             var slideAnim = new DoubleAnimation(0, Motion.Slow)
             {
                 EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
+            };
+            slideAnim.Completed += (_, _) =>
+            {
+                PrintPanel.CacheMode = null;
             };
             PrintSlideTransform.BeginAnimation(TranslateTransform.XProperty, slideAnim);
 
