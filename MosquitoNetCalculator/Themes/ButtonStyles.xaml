@@ -148,7 +148,7 @@
                 <Trigger Property="IsMouseOver" Value="True">
                     <Setter Property="Background" Value="{DynamicResource DangerLight}"/>
                     <Setter Property="BorderBrush" Value="{DynamicResource DangerGhostBorder}"/>
-                    <Setter Property="Foreground" Value="{DynamicResource Danger}"/>
+                    <Setter Property="Foreground" Value="{DynamicResource BadgeDangerFg}"/>
                 </Trigger>
                 <Trigger Property="IsPressed" Value="True">
                     <Setter Property="Background" Value="{DynamicResource DangerLight}"/>
@@ -158,8 +158,9 @@
 
         <!-- DangerGhostButton — деструктивное вторичное действие в диалогах -->
         <Style x:Key="DangerGhostButton" TargetType="Button" BasedOn="{StaticResource ActionButtonBase}">
-            <Setter Property="Background" Value="{DynamicResource Surface}"/>
-            <Setter Property="Foreground" Value="{DynamicResource Danger}"/>
+            <Setter Property="Background" Value="{DynamicResource DangerLight}"/>
+            <Setter Property="Foreground" Value="{DynamicResource BadgeDangerFg}"/>
+            <Setter Property="BorderThickness" Value="1"/>
             <Setter Property="BorderBrush" Value="{DynamicResource DangerGhostBorder}"/>
             <Setter Property="FontWeight" Value="Regular"/>
             <Style.Triggers>
@@ -176,7 +177,8 @@
         <!-- AccentBorderButton — outlined accent (админ-панель) -->
         <Style x:Key="AccentBorderButton" TargetType="Button" BasedOn="{StaticResource ActionButtonBase}">
             <Setter Property="Background" Value="{DynamicResource AccentLight}"/>
-            <Setter Property="Foreground" Value="{DynamicResource Accent}"/>
+            <Setter Property="Foreground" Value="{DynamicResource AccentText}"/>
+            <Setter Property="BorderThickness" Value="1"/>
             <Setter Property="BorderBrush" Value="{DynamicResource Accent}"/>
             <Style.Triggers>
                 <Trigger Property="IsMouseOver" Value="True">

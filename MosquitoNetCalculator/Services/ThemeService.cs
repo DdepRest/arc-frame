@@ -471,8 +471,8 @@ namespace MosquitoNetCalculator.Services
             ["OnSuccess"]         = "#FFFFFF",
             ["OnDanger"]          = "#FFFFFF",
             // Ghost button
-            ["GhostBg"]           = "#242427",
-            ["GhostBorder"]       = "#46464F",
+            ["GhostBg"]           = "#2C2C31",
+            ["GhostBorder"]       = "#52525C",
             // Section card
             ["SectionBg"]         = "#202023",
             ["SectionAccent"]     = "#3272D8",
@@ -505,7 +505,7 @@ namespace MosquitoNetCalculator.Services
             ["BadgeWarningBg"]    = "#332814",
             ["BadgeWarningFg"]    = "#FBBF24",
             ["BadgeDangerBg"]     = "#351C20",
-            ["BadgeDangerFg"]     = "#F87171",
+            ["BadgeDangerFg"]     = "#F28B8E",
             ["BadgeVisionBg"]     = "#281D3E",
             ["BadgeVisionFg"]     = "#C084FC",
             // Install toggle (vibrant accessible tints for table labels «Вкл» / «Без» / «—»)
