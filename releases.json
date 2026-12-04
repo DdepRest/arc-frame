@@ -1,7 +1,21 @@
 {
-  "latest": "3.58.0",
+  "latest": "3.59.0",
   "minRequired": "",
   "releases": [
+    {
+      "sha256": "44258dea369db9a1e2d710875c31445cc1275870793603e2bd5ebe61d9c0f83e",
+      "title": "Технические исправления",
+      "date": "2026-12-04",
+      "changes": [
+        "Исправления стабильности и внутренние улучшения.",
+        "Обновление устанавливается как обычно — данные, заказы и настройки остаются на месте."
+      ],
+      "url": "https://github.com/DdepRest/arc-frame/releases/download/v3.59.0/ARC-Frame-3.59.0-full.zip",
+      "mirrorUrl": "https://raw.githubusercontent.com/DdepRest/arc-frame/mirror-latest/ARC-Frame-3.59.0-full.zip",
+      "version": "3.59.0",
+      "size": 88336764,
+      "type": "Исправление"
+    },
     {
       "changes": [
         "Исправления стабильности и внутренние улучшения.",
