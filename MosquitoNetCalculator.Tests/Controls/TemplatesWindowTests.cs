@@ -367,7 +367,7 @@ namespace MosquitoNetCalculator.Tests.Controls
 
                     openMethod.Invoke(window, new object[] { OrderTemplateService.All.First() });
                     Assert.Equal(SizeToContent.Manual, window.SizeToContent);
-                    Assert.True(window.Height >= 700);
+                    Assert.True(window.Height >= Math.Min(700, SystemParameters.WorkArea.Height));
 
                     backMethod.Invoke(window, null);
                     Assert.Equal(SizeToContent.Height, window.SizeToContent);

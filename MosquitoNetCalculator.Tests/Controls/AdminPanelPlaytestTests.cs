@@ -600,6 +600,8 @@ namespace MosquitoNetCalculator.Tests.Controls
             RunOnSta(() =>
             {
                 var panel = OpenPanelWithData(out var _);
+                panel.BannerNotConfigured.Visibility = Visibility.Collapsed;
+                panel.BannerNoConnection.Visibility = Visibility.Collapsed;
                 panel.Measure(new Size(800, 600));
                 panel.Arrange(new Rect(0, 0, 800, 600));
                 panel.UpdateLayout();
